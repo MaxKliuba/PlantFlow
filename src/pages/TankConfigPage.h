@@ -1,0 +1,123 @@
+#include "Utils.h"
+#include "PageId.h"
+
+extern LcdI2C lcd;
+extern EncButton2<EB_ENCBTN> enc;
+extern const size_t PUMP_COUNT;
+extern Pump pumps[];
+extern Tank tank;
+
+namespace TankConfigPage {
+enum ViewId : uint8_t {
+  BACK_CHARMAP_VIEW_ID,
+  TITLE_VIEW_ID,
+  CAPACITY_LABEL_VIEW_ID,
+  CAPACITY_VALUE_VIEW_ID,
+  CAPACITY_UNIT_VIEW_ID,
+  CAPACITY_DAYS_LABEL_VIEW_ID,
+  CAPACITY_DAYS_VALUE_VIEW_ID,
+  CAPACITY_DAYS_UNIT_VIEW_ID
+};
+
+constexpr uint8_t MIN_CAPACITY_L = 1;
+constexpr uint8_t MAX_CAPACITY_L = 99;
+constexpr uint8_t DEFAULT_STEP_L = 1;
+constexpr uint8_t FAST_STEP_L = 5;
+constexpr uint16_t MAX_CAPACITY_DAYS = 999;
+
+struct {
+  uint8_t capacityL;
+  uint16_t capacityDays;
+  uint16_t dailyConsumptionMl;
+} state;
+
+const char* getCapacityValue() {
+  static char buffer[3];
+  snprintf(buffer, sizeof(buffer), "%2u", state.capacityL);
+  return buffer;
+}
+
+const char* getCapacityDaysValue() {
+  static char buffer[4];
+  snprintf(buffer, sizeof(buffer), "%3u", min(state.capacityDays, MAX_CAPACITY_DAYS));
+  return buffer;
+}
+
+LcdBackCharmapView backCharmapView(lcd, BACK_CHARMAP_VIEW_ID, LCD_START_HORIZONTALLY, LCD_AUTO_VERTICALLY);
+LcdFlashTextView titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, false);
+LcdFlashTextView capacityLabelView(lcd, CAPACITY_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
+LcdTextValueView<2> capacityValueView(lcd, CAPACITY_VALUE_VIEW_ID, 11, LCD_AUTO_VERTICALLY, getCapacityValue, false);
+LcdFlashTextView capacityUnitView(lcd, CAPACITY_UNIT_VIEW_ID, 13, LCD_AUTO_VERTICALLY, false);
+LcdFlashTextView capacityDaysLabelView(lcd, CAPACITY_DAYS_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
+LcdTextValueView<3> capacityDaysValueView(lcd, CAPACITY_DAYS_VALUE_VIEW_ID, 6, LCD_AUTO_VERTICALLY, getCapacityDaysValue, false);
+LcdFlashTextView capacityDaysUnitView(lcd, CAPACITY_DAYS_UNIT_VIEW_ID, 10, LCD_AUTO_VERTICALLY, false);
+
+void initViews() {
+  titleView.setText(F("|TANK|"));
+  capacityLabelView.setText(F("Capacity:"));
+  capacityUnitView.setText(F("L"));
+  capacityDaysLabelView.setText(F("Est."));
+  capacityDaysUnitView.setText(F("days"));
+}
+
+void onInit(LcdPage& page) {
+  state.capacityL = tank.getCapacityL();
+
+  uint32_t dailyConsumptionMl = 0;
+  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
+    Pump& pump = pumps[i];
+    if (pump.isEnabled()) {
+      dailyConsumptionMl += pump.calculateDailyConsumptionMl();
+    }
+  }
+  state.dailyConsumptionMl = cast(dailyConsumptionMl);
+  state.capacityDays = Tank::calculateCapacityDays(state.capacityL, state.dailyConsumptionMl);
+}
+
+void onProcess(LcdPage& page, ILcdNavigation* navigator) {
+  if (enc.isTurn()) {
+    if (page.getSelectedViewId() == capacityLabelView.getId() && capacityLabelView.isEditing()) {
+      const uint8_t step = enc.isFast() ? FAST_STEP_L : DEFAULT_STEP_L;
+      if (enc.isRight()) {
+        state.capacityL = min(state.capacityL + step, MAX_CAPACITY_L);
+      } else {
+        state.capacityL = max(state.capacityL - step, MIN_CAPACITY_L);
+      }
+      state.capacityDays = Tank::calculateCapacityDays(state.capacityL, state.dailyConsumptionMl);
+    } else {
+      if (enc.isRight()) {
+        page.nextView();
+      } else {
+        page.prevView();
+      }
+    }
+  }
+
+  if (enc.hasClicks(1)) {
+    switch (page.getSelectedViewId()) {
+      case BACK_CHARMAP_VIEW_ID:
+        navigator->navigateTo(MENU_PAGE_ID, false);
+        break;
+      case CAPACITY_LABEL_VIEW_ID:
+        !capacityLabelView.isEditing() ? capacityLabelView.beginEditing() : capacityLabelView.endEditing();
+        break;
+    }
+  }
+}
+
+void onClose(LcdPage& page) {
+  tank.setCapacityL(state.capacityL);
+  // TODO : Save tank configuration to EEPROM
+}
+
+LcdView* row0[] = {&backCharmapView, &titleView};
+LcdView* row1[] = {&capacityLabelView, &capacityValueView, &capacityUnitView};
+LcdView* row2[] = {&capacityDaysLabelView, &capacityDaysValueView, &capacityDaysUnitView};
+LcdPageRow rows[] = {
+  LcdPageRow(row0),
+  LcdPageRow(row1),
+  LcdPageRow(row2),
+};
+LcdPageLayout layout(rows);
+LcdPage page(lcd, TANK_CONFIG_PAGE_ID, layout, onInit, onProcess, onClose);
+}; // namespace TankConfigPage
