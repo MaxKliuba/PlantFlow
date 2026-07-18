@@ -1,12 +1,6 @@
-/*
-   LiquidCrystalUI - Library
-   https://github.com/MaxKliuba/LiquidCrystalUI
-   by MaxClub Technology, 2022
-*/
-
 #pragma once
 
-#include <Wire.h>
+#include <Arduino.h>
 #include <LiquidCrystal_I2C.h>
 #include "ILcd.h"
 

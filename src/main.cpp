@@ -1,13 +1,7 @@
-#define VERSION F("v0.1.0")
-
 #include <Arduino.h>
 
 #include <LiquidCrystal_I2C.h>
-#include <LcdI2C.h>
-#include <LcdUtils.h>
-#include <LcdView.h>
-#include <LcdPage.h>
-#include <LcdPager.h>
+#include <LcdUI.h>
 
 #include <EncButton2.h>
 
@@ -17,10 +11,12 @@
 #include "pages/MainPage.h"
 #include "pages/MenuPage.h"
 #include "pages/TankConfigPage.h"
+#include "pages/InfoPage.h"
 
 #define LCD_ADDRESS 0x3f // 0x3f or 0x27
 #define LCD_COLS 16
 #define LCD_ROWS 2
+#define BACK_STACK_SIZE 2
 
 LiquidCrystal_I2C _lcd(LCD_ADDRESS, LCD_COLS, LCD_ROWS);
 LcdI2C lcd(_lcd, LCD_COLS, LCD_ROWS);
@@ -29,8 +25,9 @@ LcdPage* pages[] = {
   &MainPage::page,
   &MenuPage::page,
   &TankConfigPage::page,
+  &InfoPage::page,
 };
-LcdPager pager(pages);
+LcdPager<BACK_STACK_SIZE> pager(pages);
 
 #define ENC_A_PIN 3
 #define ENC_B_PIN 4
@@ -77,6 +74,7 @@ void setup() {
   MainPage::initViews();
   MenuPage::initViews();
   TankConfigPage::initViews();
+  InfoPage::initViews();
 
   for (Pump& pump : pumps) { // TODO : Load pump configuration from EEPROM
     pump.setEnabled(DEFAULT_PUMP_ENABLED);

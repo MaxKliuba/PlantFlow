@@ -6,7 +6,7 @@
 # Datatypes (KEYWORD1)
 ##########################################
 
-LiquidCrystalUI	KEYWORD1
+LcdUI	KEYWORD1
 
 ILcd	KEYWORD1
 LcdI2C	KEYWORD1
@@ -47,6 +47,8 @@ LcdPager	KEYWORD1
 # Methods and Functions (KEYWORD2)
 ##########################################
 
+umap	KEYWORD2
+
 init	KEYWORD2
 setBacklight	KEYWORD2
 getCols	KEYWORD2
@@ -58,8 +60,6 @@ setCursorVisibility	KEYWORD2
 setCursorBlinking	KEYWORD2
 write	KEYWORD2
 print	KEYWORD2
-
-umap	KEYWORD2
 
 tick	KEYWORD2
 clear	KEYWORD2
@@ -106,8 +106,8 @@ setOnClearCallback	KEYWORD2
 
 getByIndex	KEYWORD2
 getSize	KEYWORD2
-tick	KEYWORD2
 init	KEYWORD2
+tick	KEYWORD2
 close	KEYWORD2
 selectViewById	KEYWORD2
 selectFirstEnabledView	KEYWORD2
@@ -119,16 +119,18 @@ getSelectedViewId	KEYWORD2
 getDownArrowVisiblity	KEYWORD2
 setDownArrowVisibility	KEYWORD2
 setOnInitCallback	KEYWORD2
-setOnProcessCallback	KEYWORD2
+setOnTickCallback	KEYWORD2
 setOnCloseCallback	KEYWORD2
 
 navigateTo	KEYWORD2
+navigateBack	KEYWORD2
 
-tick	KEYWORD2
 init	KEYWORD2
+tick	KEYWORD2
 close	KEYWORD2
 notifyDataChanged	KEYWORD2
 getCurrentPageId	KEYWORD2
+getArgument	KEYWORD2
 
 ##########################################
 # Constants (LITERAL1)
@@ -192,5 +194,6 @@ LCD_SCROLL_SLOW	LITERAL1
 LCD_SCROLL_NORMAL	LITERAL1
 LCD_SCROLL_FAST	LITERAL1
 LCD_NO_ID	LITERAL1
+LCD_NO_ARG	LITERAL1
 
 ##########################################

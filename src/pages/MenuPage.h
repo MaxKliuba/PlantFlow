@@ -1,3 +1,6 @@
+#include <Arduino.h>
+#include <LcdUI.h>
+#include <EncButton2.h>
 #include "PageId.h"
 
 extern LcdI2C lcd;
@@ -25,7 +28,7 @@ void initViews() {
   infoMenuItemView.setText(F("Info"));
 }
 
-void onProcess(LcdPage& page, ILcdNavigation* navigator) {
+void onTick(LcdPage& page, ILcdNavigation* navigator) {
   if (enc.isTurn()) {
     if (enc.isRight()) {
       page.nextView();
@@ -37,7 +40,7 @@ void onProcess(LcdPage& page, ILcdNavigation* navigator) {
   if (enc.hasClicks(1)) {
     switch (page.getSelectedViewId()) {
       case BACK_CHARMAP_VIEW_ID:
-        navigator->navigateTo(MAIN_PAGE_ID, false);
+        navigator->navigateBack();
         break;
       case PUMP_CONFIG_MENU_ITEM_VIEW_ID:
         navigator->navigateTo(PUMP_CONFIG_PAGE_ID);
@@ -63,5 +66,5 @@ LcdPageRow rows[] = {
   LcdPageRow(row3),
 };
 LcdPageLayout layout(rows);
-LcdPage page(lcd, MENU_PAGE_ID, layout, onProcess);
+LcdPage page(lcd, MENU_PAGE_ID, layout, nullptr, onTick);
 } // namespace MenuPage

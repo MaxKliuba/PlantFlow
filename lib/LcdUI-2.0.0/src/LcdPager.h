@@ -1,26 +1,63 @@
-/*
- * LiquidCrystalUI - Library
- * https://github.com/MaxKliuba/LiquidCrystalUI
- * by MaxClub Technology, 2022
- */
-
 #pragma once
 
-#include "ILcdNavigation.h"
+#include <Arduino.h>
 #include "LcdUtils.h"
+#include "ILcdNavigation.h"
 #include "LcdPage.h"
 
+template<size_t S = 0>
 class LcdPager : public ILcdNavigation {
   public:
     template<size_t N>
     explicit LcdPager(LcdPage* (&pages)[N]) : _pages(pages), _size(N) {}
 
-    void navigateTo(uint8_t pageId, bool saveState) override {
+    bool navigateTo(uint8_t pageId, uintptr_t argument, bool saveState) override {
+      if (_currentPage && pageId == _currentPage->getId()) {
+        return false;
+      }
+
       LcdPage* page = findPageById(pageId);
       if (page) {
+        _argument = argument;
         _pendingPage = page;
         setFlag(FLAG_SAVE_STATE, saveState);
+        if (_currentPage) {
+          pushToBackStack(_currentPage->getId());
+        }
+
+        return true;
       }
+
+      return false;
+    }
+
+    bool navigateBack(uintptr_t argument) override {
+      uint8_t pageId = LCD_NO_ID;
+      if (popFromBackStack(pageId)) {
+        LcdPage* page = findPageById(pageId);
+        if (page) {
+          _argument = argument;
+          _pendingPage = page;
+          setFlag(FLAG_SAVE_STATE, false);
+
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    uintptr_t getArgument() const override {
+      return _argument;
+    }
+
+    void init() {     
+      _currentPage = _pages && _size > 0 ? _pages[0] : nullptr;
+      _pendingPage = nullptr;
+
+      setFlag(FLAG_INITIALIZED, true);
+      setFlag(FLAG_DATA_CHANGED, false);
+      setFlag(FLAG_SAVE_STATE, false);
     }
 
     void tick() {
@@ -33,7 +70,7 @@ class LcdPager : public ILcdNavigation {
       }
 
       if (_pendingPage && _pendingPage != _currentPage) {
-        _currentPage->close(getFlag(FLAG_SAVE_STATE));
+        _currentPage->close(this, getFlag(FLAG_SAVE_STATE));
 
         _currentPage = _pendingPage;
         _pendingPage = nullptr;
@@ -41,7 +78,7 @@ class LcdPager : public ILcdNavigation {
         setFlag(FLAG_DATA_CHANGED, false);
         setFlag(FLAG_SAVE_STATE, false);
       } else if (getFlag(FLAG_DATA_CHANGED)) {
-        _currentPage->close();
+        _currentPage->close(this, false);
         
         setFlag(FLAG_DATA_CHANGED, false);
         setFlag(FLAG_SAVE_STATE, false);
@@ -50,18 +87,9 @@ class LcdPager : public ILcdNavigation {
       _currentPage->tick(this);
     }
 
-    void init() {     
-      _currentPage = _pages && _size > 0 ? _pages[0] : nullptr;
-      _pendingPage = nullptr;
-
-      setFlag(FLAG_INITIALIZED, true);
-      setFlag(FLAG_DATA_CHANGED, false);
-      setFlag(FLAG_SAVE_STATE, false);
-    }
-
     void close() {     
       if (_currentPage) {
-        _currentPage->close();
+        _currentPage->close(this, false);
       }
       
       _currentPage = nullptr;
@@ -83,9 +111,13 @@ class LcdPager : public ILcdNavigation {
   private:
     LcdPage** _pages;
     const uint8_t _size;
+    uint8_t _backStack[S ? S : 1];
 
     LcdPage* _currentPage = nullptr;
     LcdPage* _pendingPage = nullptr;
+    uint8_t _backStackHead = 0;
+    uint8_t _backStackSize = 0;
+    uintptr_t _argument = LCD_NO_ARG;
 
     uint8_t _flags = 0;
 
@@ -115,5 +147,38 @@ class LcdPager : public ILcdNavigation {
       }
 
       return nullptr;
+    }
+
+    bool pushToBackStack(uint8_t pageId) {
+      if (S == 0) {
+        return false;
+      }
+
+      if (_backStackSize < S) {
+        const uint8_t index = (_backStackHead + _backStackSize) % S;
+        _backStack[index] = pageId;
+        ++_backStackSize;
+      } else {
+        _backStack[_backStackHead] = pageId;
+        _backStackHead = (_backStackHead + 1) % S;
+      }
+
+      return true;
+    }
+
+    bool popFromBackStack(uint8_t& pageId) {
+      if (S == 0) {
+        return false;
+      }
+
+      if (_backStackSize == 0) {
+        return false;
+      }
+
+      const uint8_t index = (_backStackHead + _backStackSize - 1) % S;
+      pageId = _backStack[index];
+      --_backStackSize;
+
+      return true;
     }
 };

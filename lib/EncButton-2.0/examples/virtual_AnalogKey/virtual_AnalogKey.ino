@@ -1,5 +1,4 @@
 // пример работы в виртуальном режиме совместно с библиотекой AnalogKey
-// https://github.com/GyverLibs/AnalogKey
 
 #include <EncButton.h>
 EncButton<EB_TICK, VIRT_BTN> btn0;

@@ -1,12 +1,6 @@
-/*
-   LiquidCrystalUI - Library
-   https://github.com/MaxKliuba/LiquidCrystalUI
-   by MaxClub Technology, 2022
-*/
-
 #pragma once
 
-#include <inttypes.h>
+#include <Arduino.h>
 
 #ifndef _POINTER_CHARMAP_LOCATION
 #define _POINTER_CHARMAP_LOCATION 0
@@ -360,7 +354,8 @@ enum LcdScrollPeriod : uint16_t {
   LCD_SCROLL_FAST = 300
 };
 
-constexpr uint8_t LCD_NO_ID = 255;
+constexpr uint8_t LCD_NO_ID = UINT8_MAX;
+constexpr uintptr_t LCD_NO_ARG = UINTPTR_MAX;
 
 inline uint8_t umap(uint8_t value, uint8_t inMin, uint8_t inMax, uint8_t outMin, uint8_t outMax) {
   if (value <= inMin || outMin >= outMax) return outMin;

@@ -1,14 +1,8 @@
-/*
-   LiquidCrystalUI - Library
-   https://github.com/MaxKliuba/LiquidCrystalUI
-   by MaxClub Technology, 2022
-*/
-
 #pragma once
 
 #include <Arduino.h>
-#include "ILcd.h"
 #include "LcdUtils.h"
+#include "ILcd.h"
 
 class LcdView {
   public:

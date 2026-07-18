@@ -1,13 +1,7 @@
-/*
-   LiquidCrystalUI - Library
-   https://github.com/MaxKliuba/LiquidCrystalUI
-   by MaxClub Technology, 2022
-*/
-
 #pragma once
 
-#include <inttypes.h>
-#include "WString.h"
+#include <Arduino.h>
+#include <WString.h>
 
 class ILcd {
   public:

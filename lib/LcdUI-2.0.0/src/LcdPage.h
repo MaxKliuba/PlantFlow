@@ -1,14 +1,9 @@
-/*
-   LiquidCrystalUI - Library
-   https://github.com/MaxKliuba/LiquidCrystalUI
-   by MaxClub Technology, 2022
-*/
-
 #pragma once
 
+#include <Arduino.h>
+#include "LcdUtils.h"
 #include "ILcd.h"
 #include "ILcdNavigation.h"
-#include "LcdUtils.h"
 #include "LcdView.h"
 
 class LcdPageRow {
@@ -55,25 +50,32 @@ class LcdPage {
       ILcd& lcd,
       uint8_t id,
       LcdPageLayout& pageLayout,
-      void (*onInit)(LcdPage&) = nullptr,
-      void (*onProcess)(LcdPage&, ILcdNavigation*) = nullptr,
-      void (*onClose)(LcdPage&) = nullptr,
+      void (*onInit)(LcdPage&, ILcdNavigation*) = nullptr,
+      void (*onTick)(LcdPage&, ILcdNavigation*) = nullptr,
+      void (*onClose)(LcdPage&, ILcdNavigation*) = nullptr,
       bool isDownArrowVisible = true
-    ): _lcd(lcd), _id(id), _pageLayout(pageLayout), _onInit(onInit), _onProcess(onProcess), _onClose(onClose) {
+    ): _lcd(lcd), _id(id), _pageLayout(pageLayout), _onInit(onInit), _onTick(onTick), _onClose(onClose) {
       setFlag(FLAG_DOWN_ARROW_VISIBLE, isDownArrowVisible);
     }
 
-    LcdPage(
-      ILcd& lcd,
-      uint8_t id,
-      LcdPageLayout& pageLayout,
-      void (*onProcess)(LcdPage&, ILcdNavigation*) = nullptr,
-      bool isDownArrowVisible = true
-    ): LcdPage(lcd, id, pageLayout, nullptr, onProcess, nullptr, isDownArrowVisible) {}
+    void init(ILcdNavigation* navigator = nullptr) {
+      _lcd.clear();
+
+      if (_selectedViewId == LCD_NO_ID) {
+        selectFirstEnabledView();
+        setFlag(FLAG_SELECTED_ROW_INDEX_CHANGED, true);
+      }
+      
+      setFlag(FLAG_INITIALIZED, true);
+
+      if (_onInit) {
+        _onInit(*this, navigator);
+      }
+    }
 
     void tick(ILcdNavigation* navigator = nullptr) {
       if (!getFlag(FLAG_INITIALIZED)) {
-        init();
+        init(navigator);
       }
 
       LcdView* selectedView = nullptr;
@@ -146,29 +148,14 @@ class LcdPage {
       setFlag(FLAG_DATA_CHANGED, false);
       setFlag(FLAG_SELECTED_ROW_INDEX_CHANGED, false);
 
-      if (_onProcess) {
-        _onProcess(*this, navigator);
+      if (_onTick) {
+        _onTick(*this, navigator);
       }
     }
 
-    void init() {
-      _lcd.clear();
-
-      if (_selectedViewId == LCD_NO_ID) {
-        selectFirstEnabledView();
-        setFlag(FLAG_SELECTED_ROW_INDEX_CHANGED, true);
-      }
-      
-      setFlag(FLAG_INITIALIZED, true);
-
-      if (_onInit) {
-        _onInit(*this);
-      }
-    }
-
-    void close(bool saveState = true) {
+    void close(ILcdNavigation* navigator = nullptr, bool saveState = false) {
       if (_onClose) {
-        _onClose(*this);
+        _onClose(*this, navigator);
       }
       
       if (!saveState) {
@@ -237,15 +224,15 @@ class LcdPage {
       setFlag(FLAG_DOWN_ARROW_VISIBLE, isVisible);
     }
 
-    void setOnInitCallback(void (*onInit)(LcdPage&)) {
+    void setOnInitCallback(void (*onInit)(LcdPage&, ILcdNavigation*)) {
       _onInit = onInit;
     }
 
-    void setOnProcessCallback(void (*onProcess)(LcdPage&,  ILcdNavigation*)) {
-      _onProcess = onProcess;
+    void setOnTickCallback(void (*onTick)(LcdPage&,  ILcdNavigation*)) {
+      _onTick = onTick;
     }
 
-    void setOnCloseCallback(void (*onClose)(LcdPage&)) {
+    void setOnCloseCallback(void (*onClose)(LcdPage&, ILcdNavigation*)) {
       _onClose = onClose;
     }
 
@@ -253,9 +240,9 @@ class LcdPage {
     ILcd& _lcd;
     const uint8_t _id;
     LcdPageLayout& _pageLayout;
-    void (*_onInit)(LcdPage&);
-    void (*_onProcess)(LcdPage&,  ILcdNavigation*);
-    void (*_onClose)(LcdPage&);
+    void (*_onInit)(LcdPage&, ILcdNavigation*);
+    void (*_onTick)(LcdPage&,  ILcdNavigation*);
+    void (*_onClose)(LcdPage&, ILcdNavigation*);
 
     uint8_t _selectedRowIndex = 0;
     uint8_t _selectedViewIndex = 0;
