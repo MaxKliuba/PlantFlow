@@ -4,12 +4,16 @@
 #include <LcdUI.h>
 
 #include <EncButton2.h>
+// #include <EEPROM.h>
 
 #include "Pump.h"
 #include "Tank.h"
 
+#define PUMP_COUNT 2
+
 #include "pages/MainPage.h"
 #include "pages/MenuPage.h"
+#include "pages/PumpConfigPage.h"
 #include "pages/TankConfigPage.h"
 #include "pages/InfoPage.h"
 
@@ -24,6 +28,7 @@ LcdI2C lcd(_lcd, LCD_COLS, LCD_ROWS);
 LcdPage* pages[] = {
   &MainPage::page,
   &MenuPage::page,
+  &PumpConfigPage::page,
   &TankConfigPage::page,
   &InfoPage::page,
 };
@@ -44,7 +49,7 @@ constexpr uint8_t DEFAULT_PUMPING_DURATION_SEC = 10;
 constexpr uint16_t DEFAULT_PUMPING_RATE_ML_PER_MIN = 2000;
 constexpr uint8_t DEFAULT_TANK_CAPACITY_L = 5;
 
-Pump pumps[] = {
+Pump pumps[PUMP_COUNT] = {
   Pump(
     PUMP_1_PIN,
     DEFAULT_PUMPING_INTERVAL_DAYS,
@@ -58,7 +63,6 @@ Pump pumps[] = {
     DEFAULT_PUMPING_RATE_ML_PER_MIN,
     DEFAULT_PUMP_ENABLED),
 };
-constexpr size_t PUMP_COUNT = sizeof(pumps) / sizeof(pumps[0]);
 
 Tank tank(DEFAULT_TANK_CAPACITY_L);
 
@@ -73,6 +77,7 @@ void setup() {
 
   MainPage::initViews();
   MenuPage::initViews();
+  PumpConfigPage::initViews();
   TankConfigPage::initViews();
   InfoPage::initViews();
 

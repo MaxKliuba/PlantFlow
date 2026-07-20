@@ -124,13 +124,17 @@ setOnCloseCallback	KEYWORD2
 
 navigateTo	KEYWORD2
 navigateBack	KEYWORD2
+getArgument	KEYWORD2
+getArgumentAs	KEYWORD2
+getArgumentAsPointer	KEYWORD2
+hasArgument	KEYWORD2
+asArgument	KEYWORD2
 
 init	KEYWORD2
 tick	KEYWORD2
 close	KEYWORD2
 notifyDataChanged	KEYWORD2
 getCurrentPageId	KEYWORD2
-getArgument	KEYWORD2
 
 ##########################################
 # Constants (LITERAL1)

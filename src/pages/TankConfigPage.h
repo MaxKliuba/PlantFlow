@@ -8,7 +8,6 @@
 
 extern LcdI2C lcd;
 extern EncButton2<EB_ENCBTN> enc;
-extern const size_t PUMP_COUNT;
 extern Pump pumps[];
 extern Tank tank;
 
@@ -36,13 +35,13 @@ struct {
   uint16_t dailyConsumptionMl;
 } state;
 
-const char* getCapacityValue() {
+const char* getCapacity() {
   static char buffer[3];
   snprintf(buffer, sizeof(buffer), "%2u", state.capacityL);
   return buffer;
 }
 
-const char* getCapacityDaysValue() {
+const char* getCapacityDays() {
   static char buffer[4];
   snprintf(buffer, sizeof(buffer), "%3u", min(state.capacityDays, MAX_CAPACITY_DAYS));
   return buffer;
@@ -51,10 +50,10 @@ const char* getCapacityDaysValue() {
 LcdBackCharmapView backCharmapView(lcd, BACK_CHARMAP_VIEW_ID, LCD_START_HORIZONTALLY, LCD_AUTO_VERTICALLY);
 LcdFlashTextView titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, false);
 LcdFlashTextView capacityLabelView(lcd, CAPACITY_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
-LcdTextValueView<2> capacityValueView(lcd, CAPACITY_VALUE_VIEW_ID, 11, LCD_AUTO_VERTICALLY, getCapacityValue, false);
+LcdTextValueView<2> capacityValueView(lcd, CAPACITY_VALUE_VIEW_ID, 11, LCD_AUTO_VERTICALLY, getCapacity, false);
 LcdFlashTextView capacityUnitView(lcd, CAPACITY_UNIT_VIEW_ID, 13, LCD_AUTO_VERTICALLY, false);
 LcdFlashTextView capacityDaysLabelView(lcd, CAPACITY_DAYS_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
-LcdTextValueView<3> capacityDaysValueView(lcd, CAPACITY_DAYS_VALUE_VIEW_ID, 6, LCD_AUTO_VERTICALLY, getCapacityDaysValue, false);
+LcdTextValueView<3> capacityDaysValueView(lcd, CAPACITY_DAYS_VALUE_VIEW_ID, 6, LCD_AUTO_VERTICALLY, getCapacityDays, false);
 LcdFlashTextView capacityDaysUnitView(lcd, CAPACITY_DAYS_UNIT_VIEW_ID, 10, LCD_AUTO_VERTICALLY, false);
 
 void initViews() {
