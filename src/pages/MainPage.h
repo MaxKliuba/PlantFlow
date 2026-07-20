@@ -2,6 +2,7 @@
 #include <LcdUI.h>
 #include <EncButton2.h>
 #include "PageId.h"
+#include "StringRes.h"
 
 extern LcdI2C lcd;
 extern EncButton2<EB_ENCBTN> enc;
@@ -16,7 +17,7 @@ LcdMenuCharmapView menuCharmapView(lcd, MENU_CHARMAP_VIEW_ID, LCD_START_HORIZONT
 LcdFlashTextView titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, false);
 
 void initViews() {
-  titleView.setText(F("|MAIN|"));
+  titleView.setText(R_MAIN_TITLE);
 }
 
 void onTick(LcdPage& page, ILcdNavigation* navigator) {

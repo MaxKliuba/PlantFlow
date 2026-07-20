@@ -4,6 +4,7 @@
 #include "Pump.h"
 #include "Tank.h"
 #include "PageId.h"
+#include "StringRes.h"
 #include "Utils.h"
 
 extern LcdI2C lcd;
@@ -11,7 +12,7 @@ extern EncButton2<EB_ENCBTN> enc;
 extern Pump pumps[];
 extern Tank tank;
 
-namespace TankConfigPage {
+namespace TankSettingsPage {
 enum ViewId : uint8_t {
   BACK_CHARMAP_VIEW_ID,
   TITLE_VIEW_ID,
@@ -20,7 +21,7 @@ enum ViewId : uint8_t {
   CAPACITY_UNIT_VIEW_ID,
   CAPACITY_DAYS_LABEL_VIEW_ID,
   CAPACITY_DAYS_VALUE_VIEW_ID,
-  CAPACITY_DAYS_UNIT_VIEW_ID
+  CAPACITY_DAYS_UNIT_VIEW_ID,
 };
 
 constexpr uint8_t MIN_CAPACITY_L = 1;
@@ -57,11 +58,11 @@ LcdTextValueView<3> capacityDaysValueView(lcd, CAPACITY_DAYS_VALUE_VIEW_ID, 6, L
 LcdFlashTextView capacityDaysUnitView(lcd, CAPACITY_DAYS_UNIT_VIEW_ID, 10, LCD_AUTO_VERTICALLY, false);
 
 void initViews() {
-  titleView.setText(F("|TANK|"));
-  capacityLabelView.setText(F("Capacity:"));
-  capacityUnitView.setText(F("L"));
-  capacityDaysLabelView.setText(F("Est."));
-  capacityDaysUnitView.setText(F("days"));
+  titleView.setText(R_TANK_SETTINGS_TITLE);
+  capacityLabelView.setText(R_CAPACITY_LABEL);
+  capacityUnitView.setText(R_CAPACITY_UNIT);
+  capacityDaysLabelView.setText(R_CAPACITY_DAYS_LABEL);
+  capacityDaysUnitView.setText(R_CAPACITY_DAYS_UNIT);
 }
 
 void onInit(LcdPage& page, ILcdNavigation* navigator) {
@@ -111,7 +112,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
 
 void onClose(LcdPage& page, ILcdNavigation* navigator) {
   tank.setCapacityL(state.capacityL);
-  // TODO : Save tank configuration to EEPROM
+  // TODO: Save tank configuration to EEPROM
 }
 
 LcdView* row0[] = {&backCharmapView, &titleView};
@@ -123,5 +124,5 @@ LcdPageRow rows[] = {
   LcdPageRow(row2),
 };
 LcdPageLayout layout(rows);
-LcdPage page(lcd, TANK_CONFIG_PAGE_ID, layout, onInit, onTick, onClose);
-}; // namespace TankConfigPage
+LcdPage page(lcd, TANK_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose);
+}; // namespace TankSettingsPage

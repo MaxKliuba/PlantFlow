@@ -13,9 +13,10 @@
 
 #include "pages/MainPage.h"
 #include "pages/MenuPage.h"
-#include "pages/PumpConfigPage.h"
-#include "pages/TankConfigPage.h"
+#include "pages/PumpSettingsPage.h"
+#include "pages/TankSettingsPage.h"
 #include "pages/InfoPage.h"
+#include "pages/FactoryResetPage.h"
 
 #define LCD_ADDRESS 0x3f // 0x3f or 0x27
 #define LCD_COLS 16
@@ -28,9 +29,10 @@ LcdI2C lcd(_lcd, LCD_COLS, LCD_ROWS);
 LcdPage* pages[] = {
   &MainPage::page,
   &MenuPage::page,
-  &PumpConfigPage::page,
-  &TankConfigPage::page,
+  &PumpSettingsPage::page,
+  &TankSettingsPage::page,
   &InfoPage::page,
+  &FactoryResetPage::page,
 };
 LcdPager<BACK_STACK_SIZE> pager(pages);
 
@@ -77,18 +79,19 @@ void setup() {
 
   MainPage::initViews();
   MenuPage::initViews();
-  PumpConfigPage::initViews();
-  TankConfigPage::initViews();
+  PumpSettingsPage::initViews();
+  TankSettingsPage::initViews();
   InfoPage::initViews();
+  FactoryResetPage::initViews();
 
-  for (Pump& pump : pumps) { // TODO : Load pump configuration from EEPROM
+  for (Pump& pump : pumps) { // TODO: Load pump configuration from EEPROM
     pump.setEnabled(DEFAULT_PUMP_ENABLED);
     pump.setPumpingIntervalDays(DEFAULT_PUMPING_INTERVAL_DAYS);
     pump.setPumpingDurationSec(DEFAULT_PUMPING_DURATION_SEC);
     pump.setPumpingRateMlPerMin(DEFAULT_PUMPING_RATE_ML_PER_MIN);
   }
 
-  tank.setCapacityL(DEFAULT_TANK_CAPACITY_L); // TODO : Load tank configuration from EEPROM
+  tank.setCapacityL(DEFAULT_TANK_CAPACITY_L); // TODO: Load tank configuration from EEPROM
 }
 
 void loop() {

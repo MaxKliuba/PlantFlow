@@ -3,12 +3,13 @@
 #include <EncButton2.h>
 #include "Pump.h"
 #include "PageId.h"
+#include "StringRes.h"
 
 extern LcdI2C lcd;
 extern EncButton2<EB_ENCBTN> enc;
 extern Pump pumps[];
 
-namespace PumpConfigPage {
+namespace PumpSettingsPage {
 enum ViewId : uint8_t {
   BACK_CHARMAP_VIEW_ID,
   TITLE_VIEW_ID,
@@ -36,7 +37,7 @@ constexpr uint16_t MAX_RATE_ML_PER_MIN = 9999;
 constexpr uint8_t DEFAULT_STEP_ML_PER_MIN = 10;
 constexpr uint8_t FAST_STEP_ML_PER_MIN = 50;
 
-struct Config {
+struct PumpSettings {
   bool isPumpEnabled;
   uint8_t pumpingIntervalDays;
   uint8_t pumpingDurationSec;
@@ -44,8 +45,8 @@ struct Config {
 };
 
 struct {
-  uint8_t index = 0;
-  Config config[PUMP_COUNT];
+  uint8_t pumpIndex = 0;
+  PumpSettings pumpSettings[PUMP_COUNT];
 } state;
 
 const char* getTitle() {
@@ -53,38 +54,37 @@ const char* getTitle() {
   snprintf(
     buffer,
     sizeof(buffer),
-    "%cPUMP:%u%c",
-    state.index == 0 ? '|' : '<',
-    state.index,
-    state.index + 1 == PUMP_COUNT ? '|' : '>');
+    "%c%s%u%c",
+    state.pumpIndex == 0 ? R_TITLE_DECORATOR : R_TITLE_DECORATOR_PREV,
+    R_PUMP_SETTINGS_TITLE,
+    state.pumpIndex,
+    state.pumpIndex + 1 == PUMP_COUNT ? R_TITLE_DECORATOR : R_TITLE_DECORATOR_NEXT);
   return buffer;
 }
 
 const bool isPumpEnabled() {
-  return state.config[state.index].isPumpEnabled;
+  return state.pumpSettings[state.pumpIndex].isPumpEnabled;
 }
 
 const char* getPumpSwitchLabel() {
-  static char buffer[4];
-  snprintf(buffer, sizeof(buffer), isPumpEnabled() ? "on" : "off");
-  return buffer;
+  return isPumpEnabled() ? R_PUMP_SWITCH_ON_LABEL : R_PUMP_SWITCH_OFF_LABEL;
 }
 
 const char* getPumpingInterval() {
   static char buffer[3];
-  snprintf(buffer, sizeof(buffer), "%2u", state.config[state.index].pumpingIntervalDays);
+  snprintf(buffer, sizeof(buffer), "%2u", state.pumpSettings[state.pumpIndex].pumpingIntervalDays);
   return buffer;
 }
 
 const char* getPumpingDuration() {
   static char buffer[5];
-  snprintf(buffer, sizeof(buffer), "%2u", state.config[state.index].pumpingDurationSec);
+  snprintf(buffer, sizeof(buffer), "%2u", state.pumpSettings[state.pumpIndex].pumpingDurationSec);
   return buffer;
 }
 
 const char* getPumpingRate() {
   static char buffer[5];
-  snprintf(buffer, sizeof(buffer), "%4u", state.config[state.index].pumpingRateMlPerMin);
+  snprintf(buffer, sizeof(buffer), "%4u", state.pumpSettings[state.pumpIndex].pumpingRateMlPerMin);
   return buffer;
 }
 
@@ -103,25 +103,25 @@ LcdTextValueView<4> pumpingRateView(lcd, PUMPING_RATE_VIEW_ID, 7, LCD_AUTO_VERTI
 LcdFlashTextView pumpingRateUnitView(lcd, PUMPING_RATE_UNIT_VIEW_ID, 12, LCD_AUTO_VERTICALLY, false);
 
 void initViews() {
-  pumpingIntervalLabelView.setText(F("Interval:"));
-  pumpingIntervalUnitView.setText(F("d"));
-  pumpingDurationLabelView.setText(F("Duration:"));
-  pumpingDurationUnitView.setText(F("s"));
-  pumpingRateLabelView.setText(F("Rate:"));
-  pumpingRateUnitView.setText(F("ml/m"));
+  pumpingIntervalLabelView.setText(R_PUMPING_INTERVAL_LABEL);
+  pumpingIntervalUnitView.setText(R_PUMPING_INTERVAL_UNIT);
+  pumpingDurationLabelView.setText(R_PUMPING_DURATION_LABEL);
+  pumpingDurationUnitView.setText(R_PUMPING_DURATION_UNIT);
+  pumpingRateLabelView.setText(R_PUMPING_RATE_LABEL);
+  pumpingRateUnitView.setText(R_PUMPING_RATE_UNIT);
 }
 
 void onInit(LcdPage& page, ILcdNavigation* navigator) {
-  state.index = navigator->hasArgument() ? navigator->getArgumentAs<uint8_t>() : 0;
+  state.pumpIndex = navigator->hasArgument() ? navigator->getArgumentAs<uint8_t>() : 0;
 
   for (uint8_t i = 0; i < PUMP_COUNT; i++) {
     Pump& pump = pumps[i];
-    Config& config = state.config[i];
+    PumpSettings& pumpSettings = state.pumpSettings[i];
 
-    config.isPumpEnabled = pump.isEnabled();
-    config.pumpingIntervalDays = pump.getPumpingIntervalDays();
-    config.pumpingDurationSec = pump.getPumpingDurationSec();
-    config.pumpingRateMlPerMin = pump.getPumpingRateMlPerMin();
+    pumpSettings.isPumpEnabled = pump.isEnabled();
+    pumpSettings.pumpingIntervalDays = pump.getPumpingIntervalDays();
+    pumpSettings.pumpingDurationSec = pump.getPumpingDurationSec();
+    pumpSettings.pumpingRateMlPerMin = pump.getPumpingRateMlPerMin();
   }
 }
 
@@ -129,30 +129,30 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
   if (enc.isTurn()) {
     if (page.getSelectedViewId() == titleView.getId() && titleView.isEditing() && PUMP_COUNT > 0) {
       if (enc.isRight()) {
-        state.index = min(state.index + 1, PUMP_COUNT - 1);
+        state.pumpIndex = min(state.pumpIndex + 1, PUMP_COUNT - 1);
       } else {
-        state.index = max(state.index - 1, 0);
+        state.pumpIndex = max(state.pumpIndex - 1, 0);
       }
     } else if (page.getSelectedViewId() == pumpingIntervalLabelView.getId() && pumpingIntervalLabelView.isEditing()) {
       const uint8_t step = enc.isFast() ? FAST_STEP : DEFAULT_STEP;
       if (enc.isRight()) {
-        state.config[state.index].pumpingIntervalDays = min(state.config[state.index].pumpingIntervalDays + step, MAX_INTERVAL_DAYS);
+        state.pumpSettings[state.pumpIndex].pumpingIntervalDays = min(state.pumpSettings[state.pumpIndex].pumpingIntervalDays + step, MAX_INTERVAL_DAYS);
       } else {
-        state.config[state.index].pumpingIntervalDays = max(state.config[state.index].pumpingIntervalDays - step, MIN_INTERVAL_DAYS);
+        state.pumpSettings[state.pumpIndex].pumpingIntervalDays = max(state.pumpSettings[state.pumpIndex].pumpingIntervalDays - step, MIN_INTERVAL_DAYS);
       }
     } else if (page.getSelectedViewId() == pumpingDurationLabelView.getId() && pumpingDurationLabelView.isEditing()) {
       const uint8_t step = enc.isFast() ? FAST_STEP : DEFAULT_STEP;
       if (enc.isRight()) {
-        state.config[state.index].pumpingDurationSec = min(state.config[state.index].pumpingDurationSec + step, MAX_DURATION_SEC);
+        state.pumpSettings[state.pumpIndex].pumpingDurationSec = min(state.pumpSettings[state.pumpIndex].pumpingDurationSec + step, MAX_DURATION_SEC);
       } else {
-        state.config[state.index].pumpingDurationSec = max(state.config[state.index].pumpingDurationSec - step, MIN_DURATION_SEC);
+        state.pumpSettings[state.pumpIndex].pumpingDurationSec = max(state.pumpSettings[state.pumpIndex].pumpingDurationSec - step, MIN_DURATION_SEC);
       }
     } else if (page.getSelectedViewId() == pumpingRateLabelView.getId() && pumpingRateLabelView.isEditing()) {
       const uint8_t step = enc.isFast() ? FAST_STEP_ML_PER_MIN : DEFAULT_STEP_ML_PER_MIN;
       if (enc.isRight()) {
-        state.config[state.index].pumpingRateMlPerMin = min(state.config[state.index].pumpingRateMlPerMin + step, MAX_RATE_ML_PER_MIN);
+        state.pumpSettings[state.pumpIndex].pumpingRateMlPerMin = min(state.pumpSettings[state.pumpIndex].pumpingRateMlPerMin + step, MAX_RATE_ML_PER_MIN);
       } else {
-        state.config[state.index].pumpingRateMlPerMin = max(state.config[state.index].pumpingRateMlPerMin - step, MIN_RATE_ML_PER_MIN);
+        state.pumpSettings[state.pumpIndex].pumpingRateMlPerMin = max(state.pumpSettings[state.pumpIndex].pumpingRateMlPerMin - step, MIN_RATE_ML_PER_MIN);
       }
     } else {
       if (enc.isRight()) {
@@ -172,7 +172,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
         !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();
         break;
       case PUMP_SWITCH_VIEW_ID:
-        state.config[state.index].isPumpEnabled = !state.config[state.index].isPumpEnabled;
+        state.pumpSettings[state.pumpIndex].isPumpEnabled = !state.pumpSettings[state.pumpIndex].isPumpEnabled;
         break;
       case PUMPING_INTERFAL_LABEL_VIEW_ID:
         !pumpingIntervalLabelView.isEditing() ? pumpingIntervalLabelView.beginEditing() : pumpingIntervalLabelView.endEditing();
@@ -190,14 +190,14 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
 void onClose(LcdPage& page, ILcdNavigation* navigator) {
   for (uint8_t i = 0; i < PUMP_COUNT; i++) {
     Pump& pump = pumps[i];
-    Config& config = state.config[i];
+    PumpSettings& pumpSettings = state.pumpSettings[i];
 
-    pump.setEnabled(config.isPumpEnabled);
-    pump.setPumpingIntervalDays(config.pumpingIntervalDays);
-    pump.setPumpingDurationSec(config.pumpingDurationSec);
-    pump.setPumpingRateMlPerMin(config.pumpingRateMlPerMin);
+    pump.setEnabled(pumpSettings.isPumpEnabled);
+    pump.setPumpingIntervalDays(pumpSettings.pumpingIntervalDays);
+    pump.setPumpingDurationSec(pumpSettings.pumpingDurationSec);
+    pump.setPumpingRateMlPerMin(pumpSettings.pumpingRateMlPerMin);
 
-    // TODO : Save pump configuration to EEPROM
+    // TODO: Save pump configuration to EEPROM
   }
 }
 
@@ -214,5 +214,5 @@ LcdPageRow rows[] = {
   LcdPageRow(row4),
 };
 LcdPageLayout layout(rows);
-LcdPage page(lcd, PUMP_CONFIG_PAGE_ID, layout, onInit, onTick, onClose, false);
-}; // namespace PumpConfigPage
+LcdPage page(lcd, PUMP_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose, false);
+}; // namespace PumpSettingsPage

@@ -2,6 +2,7 @@
 #include <LcdUI.h>
 #include <EncButton2.h>
 #include "PageId.h"
+#include "StringRes.h"
 
 extern LcdI2C lcd;
 extern EncButton2<EB_ENCBTN> enc;
@@ -22,7 +23,7 @@ LcdFlashTextView versionView(lcd, VERSION_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
 LcdFlashTextView authorView(lcd, AUTHOR_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
 
 void initViews() {
-  titleView.setText(F("|INFO|"));
+  titleView.setText(R_INFO_TITLE);
   nameView.setText(F(APP_NAME));
   versionView.setText(F(APP_VERSION));
   authorView.setText(F(APP_AUTHOR));
