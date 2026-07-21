@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 enum PageId : uint8_t {
-  MAIN_PAGE_ID,
+  PUMP_PAGE_ID,
   MENU_PAGE_ID,
   PUMP_SETTINGS_PAGE_ID,
   TANK_SETTINGS_PAGE_ID,

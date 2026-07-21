@@ -14,7 +14,7 @@ class LcdView {
       bool isEnabled,
       bool isVisible
     ) : _lcd(lcd), _id(id), _xPosition(xPosition), _yPosition(yPosition) {
-      setFlag(FLAG_ENABLED, isEnabled);
+      setFlag(FLAG_ENABLED, isEnabled && isVisible);
       setFlag(FLAG_VISIBLE, isVisible);
       setFlag(FLAG_FOCUS_CHANGED, true);
     }
@@ -120,6 +120,9 @@ class LcdView {
 
     void setEnabled(bool isEnabled) {
       setFlag(FLAG_ENABLED, isEnabled);
+      if (isEnabled) {
+        setFlag(FLAG_VISIBLE, true);
+      }
       notifyDataChanged();
     }
 
@@ -129,6 +132,9 @@ class LcdView {
 
     void setVisibility(bool isVisible) {
       setFlag(FLAG_VISIBLE, isVisible);
+      if (!isVisible) {
+        setFlag(FLAG_ENABLED, false);
+      }
       notifyDataChanged();
     }
 
@@ -700,6 +706,22 @@ class LcdMenuCharmapView : public LcdCharmapSelectableView {
     ) : LcdCharmapSelectableView(
         lcd, id, xPosition, yPosition,
         _MENU_CHARMAP_LOCATION, _MENU_CHARMAP, _SELECTED_MENU_CHARMAP,
+        isEnabled, isVisible) {}
+};
+
+
+class LcdSettingsCharmapView : public LcdCharmapSelectableView {
+  public:
+    LcdSettingsCharmapView(
+      ILcd& lcd,
+      uint8_t id,
+      uint8_t xPosition,
+      uint8_t yPosition,
+      bool isEnabled = true,
+      bool isVisible = true
+    ) : LcdCharmapSelectableView(
+        lcd, id, xPosition, yPosition,
+        _SETTINGS_CHARMAP_LOCATION, _SETTINGS_CHARMAP, _SELECTED_SETTINGS_CHARMAP,
         isEnabled, isVisible) {}
 };
 

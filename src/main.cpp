@@ -4,14 +4,16 @@
 #include <LcdUI.h>
 
 #include <EncButton2.h>
-// #include <EEPROM.h>
-
-#include "Pump.h"
-#include "Tank.h"
 
 #define PUMP_COUNT 2
 
-#include "pages/MainPage.h"
+#include "Settings.h"
+#include "SettingsStorage.h"
+#include "Pump.h"
+#include "Tank.h"
+
+#include "pages/PageId.h"
+#include "pages/PumpPage.h"
 #include "pages/MenuPage.h"
 #include "pages/PumpSettingsPage.h"
 #include "pages/TankSettingsPage.h"
@@ -27,7 +29,7 @@ LiquidCrystal_I2C _lcd(LCD_ADDRESS, LCD_COLS, LCD_ROWS);
 LcdI2C lcd(_lcd, LCD_COLS, LCD_ROWS);
 
 LcdPage* pages[] = {
-  &MainPage::page,
+  &PumpPage::page,
   &MenuPage::page,
   &PumpSettingsPage::page,
   &TankSettingsPage::page,
@@ -38,67 +40,135 @@ LcdPager<BACK_STACK_SIZE> pager(pages);
 
 #define ENC_A_PIN 3
 #define ENC_B_PIN 4
-#define ENC_BTN_PIN 5
+#define ENC_BTN_PIN 2
 
 EncButton2<EB_ENCBTN> enc(INPUT, ENC_A_PIN, ENC_B_PIN, ENC_BTN_PIN);
+
+Settings settings;
 
 #define PUMP_1_PIN 13
 #define PUMP_2_PIN 12
 
-constexpr bool DEFAULT_PUMP_ENABLED = true;
-constexpr uint8_t DEFAULT_PUMPING_INTERVAL_DAYS = 3;
-constexpr uint8_t DEFAULT_PUMPING_DURATION_SEC = 10;
-constexpr uint16_t DEFAULT_PUMPING_RATE_ML_PER_MIN = 2000;
-constexpr uint8_t DEFAULT_TANK_CAPACITY_L = 5;
-
 Pump pumps[PUMP_COUNT] = {
-  Pump(
-    PUMP_1_PIN,
-    DEFAULT_PUMPING_INTERVAL_DAYS,
-    DEFAULT_PUMPING_DURATION_SEC,
-    DEFAULT_PUMPING_RATE_ML_PER_MIN,
-    DEFAULT_PUMP_ENABLED),
-  Pump(
-    PUMP_2_PIN,
-    DEFAULT_PUMPING_INTERVAL_DAYS,
-    DEFAULT_PUMPING_DURATION_SEC,
-    DEFAULT_PUMPING_RATE_ML_PER_MIN,
-    DEFAULT_PUMP_ENABLED),
+  Pump(PUMP_1_PIN),
+  Pump(PUMP_2_PIN),
 };
 
-Tank tank(DEFAULT_TANK_CAPACITY_L);
+Tank tank;
+
+#define AUTORETURN_TIMEOUT_MS 10000
+#define SLEEP_TIMEOUT_MS 30000
+
+uint32_t autoreturnTimer = 0;
+uint32_t sleepTimer = 0;
+bool isSleep = false;
+
+volatile bool hasAction = false;
+
+void onEncAInterrupt() {
+  hasAction = true;
+  enc.tick();
+}
+
+void onEncBtnInterrupt() {
+  hasAction = true;
+  enc.tick();
+}
+
+void tickPumpsIfPumpPage();
+void handleAutoreturn(uint32_t);
+void handleSleep(uint32_t);
+void handleAction(uint32_t);
 
 void setup() {
-  pinMode(2, OUTPUT); // TODO : Stub for testing, remove later
-  digitalWrite(2, LOW);
+  pinMode(5, OUTPUT); // TODO: Stub for testing, remove later
+  digitalWrite(5, LOW);
   pinMode(6, OUTPUT);
   digitalWrite(6, HIGH);
 
   lcd.init();
   lcd.setBacklight(true);
 
-  MainPage::initViews();
+  PumpPage::initViews();
   MenuPage::initViews();
   PumpSettingsPage::initViews();
   TankSettingsPage::initViews();
   InfoPage::initViews();
   FactoryResetPage::initViews();
 
-  for (Pump& pump : pumps) { // TODO: Load pump configuration from EEPROM
-    pump.setEnabled(DEFAULT_PUMP_ENABLED);
-    pump.setPumpingIntervalDays(DEFAULT_PUMPING_INTERVAL_DAYS);
-    pump.setPumpingDurationSec(DEFAULT_PUMPING_DURATION_SEC);
-    pump.setPumpingRateMlPerMin(DEFAULT_PUMPING_RATE_ML_PER_MIN);
-  }
+  attachInterrupt(digitalPinToInterrupt(ENC_A_PIN), onEncAInterrupt, FALLING);
+  attachInterrupt(digitalPinToInterrupt(ENC_BTN_PIN), onEncBtnInterrupt, FALLING);
 
-  tank.setCapacityL(DEFAULT_TANK_CAPACITY_L); // TODO: Load tank configuration from EEPROM
+  settings = SettingsStorage::load();
+
+  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
+    Pump& pump = pumps[i];
+    const PumpSettings& pumpSettings = settings.pumpSettings[i];
+
+    pump.setEnabled(pumpSettings.enabled);
+    pump.setPumpingIntervalDays(pumpSettings.pumpingIntervalDays);
+    pump.setPumpingDurationSec(pumpSettings.pumpingDurationSec);
+    pump.setPumpingRateMlPerMin(pumpSettings.pumpingRateMlPerMin);
+  }
+  tank.setCapacityL(settings.tankSettings.capacityL);
 }
 
 void loop() {
+  const uint32_t now = millis();
+
   enc.tick();
   pager.tick();
+  tickPumpsIfPumpPage();
+
+  handleAction(now);
+  handleAutoreturn(now);
+  handleSleep(now);
+}
+
+void tickPumpsIfPumpPage() {
+  if (pager.getCurrentPageId() != PUMP_PAGE_ID) {
+    return;
+  }
 
   for (Pump& pump : pumps) {
     pump.tick();
+  }
+}
+
+void handleAutoreturn(uint32_t now) {
+  if (pager.getCurrentPageId() == PUMP_PAGE_ID) {
+    autoreturnTimer = now;
+
+    return;
+  }
+
+  if (now - autoreturnTimer >= AUTORETURN_TIMEOUT_MS) {
+    pager.navigateTo(PUMP_PAGE_ID, LCD_NO_ARG, false);
+  }
+}
+
+void handleSleep(uint32_t now) {
+  if (isSleep) {
+    return;
+  }
+
+  if (now - sleepTimer >= SLEEP_TIMEOUT_MS) {
+    lcd.setBacklight(false);
+    isSleep = true;
+  }
+}
+
+void handleAction(uint32_t now) {
+  if (!hasAction) {
+    return;
+  }
+
+  autoreturnTimer = now;
+  sleepTimer = now;
+  hasAction = false;
+
+  if (isSleep) {
+    lcd.setBacklight(true);
+    isSleep = false;
   }
 }

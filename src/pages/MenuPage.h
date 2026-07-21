@@ -76,4 +76,4 @@ LcdPageRow rows[] = {
 };
 LcdPageLayout layout(rows);
 LcdPage page(lcd, MENU_PAGE_ID, layout, nullptr, onTick);
-} // namespace MenuPage
+}

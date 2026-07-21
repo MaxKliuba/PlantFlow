@@ -1,5 +1,6 @@
 #include <LcdUI.h>
 #include <EncButton2.h>
+#include "SettingsStorage.h"
 #include "PageId.h"
 #include "StringRes.h"
 #include "Utils.h"
@@ -39,7 +40,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
         navigator->navigateBack();
         break;
       case YES_BUTTON_VIEW_ID:
-        // TODO: Reset settings
+        SettingsStorage::reset();
         reboot();
         break;
     }
@@ -54,4 +55,4 @@ LcdPageRow rows[] = {
 };
 LcdPageLayout layout(rows);
 LcdPage page(lcd, FACTORY_RESET_PAGE_ID, layout, nullptr, onTick);
-}; // namespace FactoryResetPage
+}

@@ -3,8 +3,17 @@
 #define R_TITLE_DECORATOR '|'
 #define R_TITLE_DECORATOR_PREV '<'
 #define R_TITLE_DECORATOR_NEXT '>'
+#define R_DAYS 'd'
+#define R_HOURS 'h'
+#define R_MINUTES 'm'
+#define R_SECONDS 's'
 
-#define R_MAIN_TITLE F("|Main|")
+#define R_PUMP_TITLE "Pump:"
+#define R_NEXT_PUMPING_LABEL F("Next:")
+#define R_PUMPING_OFF_VALUE "off"
+#define R_PUMPING_INTERVAL_SHORT_LABEL "I:"
+#define R_PUMPING_DURATION_SHORT_LABEL "D:"
+#define R_START_PUMPING_BUTTON F("[Water]")
 
 #define R_MENU_TITLE F("|Menu|")
 #define R_PUMP_SETTINGS_MENU_ITEM F("Pump")
@@ -12,7 +21,6 @@
 #define R_INFO_MENU_ITEM F("Info")
 #define R_FACTORY_RESET_MENU_ITEM F("Factory reset")
 
-#define R_PUMP_SETTINGS_TITLE "Pump:"
 #define R_PUMP_SWITCH_OFF_LABEL "off"
 #define R_PUMP_SWITCH_ON_LABEL "on"
 #define R_PUMPING_INTERVAL_LABEL F("Interval:")

@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include <LcdUI.h>
 #include <EncButton2.h>
+#include "Settings.h"
+#include "SettingsStorage.h"
 #include "Pump.h"
 #include "Tank.h"
 #include "PageId.h"
@@ -9,6 +11,7 @@
 
 extern LcdI2C lcd;
 extern EncButton2<EB_ENCBTN> enc;
+extern Settings settings;
 extern Pump pumps[];
 extern Tank tank;
 
@@ -82,12 +85,8 @@ void onInit(LcdPage& page, ILcdNavigation* navigator) {
 void onTick(LcdPage& page, ILcdNavigation* navigator) {
   if (enc.isTurn()) {
     if (page.getSelectedViewId() == capacityLabelView.getId() && capacityLabelView.isEditing()) {
-      const uint8_t step = enc.isFast() ? FAST_STEP_L : DEFAULT_STEP_L;
-      if (enc.isRight()) {
-        state.capacityL = min(state.capacityL + step, MAX_CAPACITY_L);
-      } else {
-        state.capacityL = max(state.capacityL - step, MIN_CAPACITY_L);
-      }
+      const int8_t step = (enc.isFast() ? FAST_STEP_L : DEFAULT_STEP_L) * (enc.isRight() ? 1 : -1);
+      state.capacityL = stepValue<uint8_t>(state.capacityL, MIN_CAPACITY_L, MAX_CAPACITY_L, step);
       state.capacityDays = Tank::calculateCapacityDays(state.capacityL, state.dailyConsumptionMl);
     } else {
       if (enc.isRight()) {
@@ -112,7 +111,8 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
 
 void onClose(LcdPage& page, ILcdNavigation* navigator) {
   tank.setCapacityL(state.capacityL);
-  // TODO: Save tank configuration to EEPROM
+  settings.tankSettings.capacityL = state.capacityL;
+  SettingsStorage::save(settings);
 }
 
 LcdView* row0[] = {&backCharmapView, &titleView};
@@ -125,4 +125,4 @@ LcdPageRow rows[] = {
 };
 LcdPageLayout layout(rows);
 LcdPage page(lcd, TANK_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose);
-}; // namespace TankSettingsPage
+}

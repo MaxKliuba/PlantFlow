@@ -22,6 +22,10 @@
 #define _ELLIPSIS_CHARMAP_LOCATION 3
 #endif
 
+#ifndef _SETTINGS_CHARMAP_LOCATION
+#define _SETTINGS_CHARMAP_LOCATION 4
+#endif
+
 #ifndef _APPLY_CHARMAP_LOCATION
 #define _APPLY_CHARMAP_LOCATION 4
 #endif
@@ -174,6 +178,27 @@ constexpr uint8_t _ELLIPSIS_CHARMAP[8] = {
   0b00000,
   0b10101,
   0b00000,
+};
+
+constexpr uint8_t _SETTINGS_CHARMAP[8] = {
+  0b00100,
+  0b10101,
+  0b01110,
+  0b11011,
+  0b01110,
+  0b10101,
+  0b00100,
+  0b00000,
+};
+constexpr uint8_t _SELECTED_SETTINGS_CHARMAP[8] = {
+  0b11011,
+  0b01010,
+  0b10001,
+  0b00100,
+  0b10001,
+  0b01010,
+  0b11011,
+  0b11111,
 };
 
 constexpr uint8_t _APPLY_CHARMAP[8] = {

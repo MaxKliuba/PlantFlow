@@ -5,7 +5,7 @@
 
 class Tank final {
 public:
-  explicit Tank(uint8_t capacityL) : _capacityL(capacityL) {}
+  explicit Tank(uint8_t capacityL = 0) : _capacityL(capacityL) {}
 
   uint8_t getCapacityL() const {
     return _capacityL;

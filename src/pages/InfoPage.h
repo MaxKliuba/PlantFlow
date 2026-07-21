@@ -59,4 +59,4 @@ LcdPageRow rows[] = {
 };
 LcdPageLayout layout(rows);
 LcdPage page(lcd, INFO_PAGE_ID, layout, nullptr, onTick);
-} // namespace InfoPage
+}

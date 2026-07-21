@@ -7,14 +7,14 @@ class Pump final {
 public:
   Pump(
     uint8_t pin,
-    uint8_t pumpingIntervalDays,
-    uint8_t pumpingDurationSec,
-    uint16_t pumpingRateMlPerMin,
-    bool enabled = true) : _pin(pin),
-                           _enabled(enabled),
-                           _pumpingIntervalDays(pumpingIntervalDays),
-                           _pumpingDurationSec(pumpingDurationSec),
-                           _pumpingRateMlPerMin(pumpingRateMlPerMin) {
+    bool enabled = false,
+    uint8_t pumpingIntervalDays = 0,
+    uint8_t pumpingDurationSec = 0,
+    uint16_t pumpingRateMlPerMin = 0) : _pin(pin),
+                                        _enabled(enabled),
+                                        _pumpingIntervalDays(pumpingIntervalDays),
+                                        _pumpingDurationSec(pumpingDurationSec),
+                                        _pumpingRateMlPerMin(pumpingRateMlPerMin) {
     pinMode(_pin, OUTPUT);
     setPumpingState(false);
   }
@@ -22,7 +22,7 @@ public:
   void tick() {
     const uint32_t elapsed = millis() - _pumpingStateChangedAt;
 
-    if (!_isPumping && elapsed >= _pumpingIntervalDays * MS_PER_DAY) {
+    if (_enabled && !_isPumping && elapsed >= _pumpingIntervalDays * MS_PER_DAY) {
       startPumping();
     } else if (_isPumping && elapsed >= _pumpingDurationSec * MS_PER_SEC) {
       stopPumping();
@@ -34,7 +34,7 @@ public:
   }
 
   void startPumping() {
-    if (!_enabled || _isPumping) {
+    if (_isPumping) {
       return;
     }
 
@@ -111,8 +111,8 @@ private:
   static constexpr uint32_t MS_PER_DAY = 24UL * 60UL * 60UL * MS_PER_SEC;
 
   const uint8_t _pin;
-  bool _enabled;
 
+  bool _enabled;
   uint8_t _pumpingIntervalDays;
   uint8_t _pumpingDurationSec;
   uint16_t _pumpingRateMlPerMin;
