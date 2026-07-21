@@ -31,11 +31,7 @@ void initViews() {
 
 void onTick(LcdPage& page, ILcdNavigation* navigator) {
   if (enc.isTurn()) {
-    if (enc.isRight()) {
-      page.nextView();
-    } else {
-      page.prevView();
-    }
+    enc.isRight() ? page.nextView() : page.prevView();
   }
 
   if (enc.hasClicks(1)) {
@@ -59,4 +55,4 @@ LcdPageRow rows[] = {
 };
 LcdPageLayout layout(rows);
 LcdPage page(lcd, INFO_PAGE_ID, layout, nullptr, onTick);
-}
+} // namespace InfoPage

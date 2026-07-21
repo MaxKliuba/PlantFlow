@@ -89,11 +89,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
       state.capacityL = stepValue<uint8_t>(state.capacityL, MIN_CAPACITY_L, MAX_CAPACITY_L, step);
       state.capacityDays = Tank::calculateCapacityDays(state.capacityL, state.dailyConsumptionMl);
     } else {
-      if (enc.isRight()) {
-        page.nextView();
-      } else {
-        page.prevView();
-      }
+      enc.isRight() ? page.nextView() : page.prevView();
     }
   }
 
@@ -125,4 +121,4 @@ LcdPageRow rows[] = {
 };
 LcdPageLayout layout(rows);
 LcdPage page(lcd, TANK_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose);
-}
+} // namespace TankSettingsPage

@@ -9,10 +9,9 @@
 #define R_SECONDS 's'
 
 #define R_PUMP_TITLE "Pump:"
-#define R_NEXT_PUMPING_LABEL F("Next:")
+#define R_PUMPING_STATUS_LABEL F("Status:")
 #define R_PUMPING_OFF_VALUE "off"
-#define R_PUMPING_INTERVAL_SHORT_LABEL "I:"
-#define R_PUMPING_DURATION_SHORT_LABEL "D:"
+#define R_PUMPING_NOW_VALUE "now"
 #define R_START_PUMPING_BUTTON F("[Water]")
 
 #define R_MENU_TITLE F("|Menu|")

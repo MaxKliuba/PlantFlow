@@ -102,7 +102,7 @@ LcdTextValueView<2> pumpingDurationView(lcd, PUMPING_DURATION_VIEW_ID, 11, LCD_A
 LcdFlashTextView pumpingDurationUnitView(lcd, PUMPING_DURATION_UNIT_VIEW_ID, 13, LCD_AUTO_VERTICALLY, false);
 LcdFlashTextView pumpingRateLabelView(lcd, PUMPING_RATE_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
 LcdTextValueView<4> pumpingRateView(lcd, PUMPING_RATE_VIEW_ID, 7, LCD_AUTO_VERTICALLY, getPumpingRate, false);
-LcdFlashTextView pumpingRateUnitView(lcd, PUMPING_RATE_UNIT_VIEW_ID, 12, LCD_AUTO_VERTICALLY, false);
+LcdFlashTextView pumpingRateUnitView(lcd, PUMPING_RATE_UNIT_VIEW_ID, 11, LCD_AUTO_VERTICALLY, false);
 
 void initViews() {
   pumpingIntervalLabelView.setText(R_PUMPING_INTERVAL_LABEL);
@@ -145,11 +145,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
       uint16_t& pumpingRateMlPerMin = state.tempSettings[state.pumpIndex].pumpingRateMlPerMin;
       pumpingRateMlPerMin = stepValue<uint16_t>(pumpingRateMlPerMin, MIN_RATE_ML_PER_MIN, MAX_RATE_ML_PER_MIN, step);
     } else {
-      if (enc.isRight()) {
-        page.nextView();
-      } else {
-        page.prevView();
-      }
+      enc.isRight() ? page.nextView() : page.prevView();
     }
   }
 
@@ -209,5 +205,5 @@ LcdPageRow rows[] = {
   LcdPageRow(row4),
 };
 LcdPageLayout layout(rows);
-LcdPage page(lcd, PUMP_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose, false);
-}
+LcdPage page(lcd, PUMP_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose);
+} // namespace PumpSettingsPage

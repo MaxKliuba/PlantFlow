@@ -15,11 +15,8 @@ enum ViewId : uint8_t {
   MENU_CHARMAP_VIEW_ID,
   TITLE_VIEW_ID,
   SETTINGS_CHARMAP_VIEW_ID,
-  NEXT_PUMPING_LABEL_VIEW_ID,
-  NEXT_PUMPING_VIEW_ID,
-  PUMPING_INTERVAL_VIEW_ID,
-  PUMPING_DURATION_VIEW_ID,
-  PUMP_SETTINGS_VIEW_ID,
+  PUMPING_STATUS_LABEL_VIEW_ID,
+  PUMPING_STATUS_VIEW_ID,
   START_PUMPING_BUTTON_VIEW_ID,
 };
 
@@ -45,11 +42,15 @@ const char* getTitle() {
   return buffer;
 }
 
-const char* getTimeUntilNextPumping() {
+const char* getPumpingStatus() {
   Pump& pump = pumps[state.pumpIndex];
 
   if (!pump.isEnabled()) {
     return R_PUMPING_OFF_VALUE;
+  }
+
+  if (pump.isPumping()) {
+    return R_PUMPING_NOW_VALUE;
   }
 
   const uint32_t timestampMs = pump.calculateTimeUntilNextPumpingMs();
@@ -79,28 +80,10 @@ const char* getTimeUntilNextPumping() {
   snprintf(
     buffer,
     sizeof(buffer),
-    "%u%c%c",
+    "%s%u%c",
+    unit != R_SECONDS ? ">" : "",
     time,
-    unit,
-    unit != R_SECONDS ? '+' : ' ');
-
-  return buffer;
-}
-
-const char* getPumpSettings() {
-  Pump& pump = pumps[state.pumpIndex];
-
-  static char buffer[12];
-  snprintf(
-    buffer,
-    sizeof(buffer),
-    "%s%u%c %s%u%c",
-    R_PUMPING_INTERVAL_SHORT_LABEL,
-    pump.getPumpingIntervalDays(),
-    R_DAYS,
-    R_PUMPING_DURATION_SHORT_LABEL,
-    pump.getPumpingDurationSec(),
-    R_SECONDS);
+    unit);
 
   return buffer;
 }
@@ -108,13 +91,12 @@ const char* getPumpSettings() {
 LcdMenuCharmapView menuCharmapView(lcd, MENU_CHARMAP_VIEW_ID, LCD_START_HORIZONTALLY, LCD_AUTO_VERTICALLY);
 LcdTextValueView<8> titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, getTitle);
 LcdSettingsCharmapView settingsCharmapView(lcd, SETTINGS_CHARMAP_VIEW_ID, LCD_END_HORIZONTALLY, LCD_AUTO_VERTICALLY);
-LcdFlashTextView nextPumpingLabelView(lcd, NEXT_PUMPING_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
-LcdTextValueView<4> nextPumpingView(lcd, NEXT_PUMPING_VIEW_ID, 7, LCD_AUTO_VERTICALLY, getTimeUntilNextPumping, false);
-LcdTextValueView<11> pumpSettingsView(lcd, PUMP_SETTINGS_VIEW_ID, 1, LCD_AUTO_VERTICALLY, getPumpSettings);
+LcdFlashTextView pumpingStatusLabelView(lcd, PUMPING_STATUS_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
+LcdTextValueView<4> pumpingStatusView(lcd, PUMPING_STATUS_VIEW_ID, 9, LCD_AUTO_VERTICALLY, getPumpingStatus, false);
 LcdFlashTextView startPumpingButtonView(lcd, START_PUMPING_BUTTON_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY);
 
 void initViews() {
-  nextPumpingLabelView.setText(R_NEXT_PUMPING_LABEL);
+  pumpingStatusLabelView.setText(R_PUMPING_STATUS_LABEL);
   startPumpingButtonView.setText(R_START_PUMPING_BUTTON);
 }
 
@@ -128,11 +110,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
       const int8_t step = enc.isRight() ? 1 : -1;
       state.pumpIndex = stepValue<uint8_t>(state.pumpIndex, 0, PUMP_COUNT - 1, step);
     } else {
-      if (enc.isRight()) {
-        page.nextView();
-      } else {
-        page.prevView();
-      }
+      enc.isRight() ? page.nextView() : page.prevView();
     }
   }
 
@@ -148,23 +126,20 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
         navigator->navigateTo(PUMP_SETTINGS_PAGE_ID, ILcdNavigation::asArgument(state.pumpIndex));
         break;
       case START_PUMPING_BUTTON_VIEW_ID:
-        // TODO: Start pumping
+        pumps[state.pumpIndex].startPumping(); // TODO: Start pumping
         break;
     }
   }
 }
 
 LcdView* row0[] = {&menuCharmapView, &titleView, &settingsCharmapView};
-LcdView* row1[] = {&nextPumpingLabelView, &nextPumpingView};
-LcdView* row2[] = {&pumpSettingsView};
-LcdView* row3[] = {&startPumpingButtonView};
+LcdView* row1[] = {&pumpingStatusLabelView, &pumpingStatusView};
+LcdView* row2[] = {&startPumpingButtonView};
 LcdPageRow rows[] = {
   LcdPageRow(row0),
   LcdPageRow(row1),
   LcdPageRow(row2),
-  LcdPageRow(row3),
-
 };
 LcdPageLayout layout(rows);
 LcdPage page(lcd, PUMP_PAGE_ID, layout, onInit, onTick);
-}
+} // namespace PumpPage
