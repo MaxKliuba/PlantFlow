@@ -48,6 +48,8 @@ struct TempSettings {
 
 struct {
   uint8_t pumpIndex = 0;
+  bool isCalibrating = false;
+  uint32_t calibrationStartedAt = 0;
   TempSettings tempSettings[PUMP_COUNT];
 } state;
 
@@ -59,7 +61,7 @@ const char* getTitle() {
     "%c%s%u%c",
     state.pumpIndex == 0 ? R_TITLE_DECORATOR : R_TITLE_DECORATOR_PREV,
     R_PUMP_TITLE,
-    state.pumpIndex,
+    state.pumpIndex + 1,
     state.pumpIndex + 1 == PUMP_COUNT ? R_TITLE_DECORATOR : R_TITLE_DECORATOR_NEXT);
   return buffer;
 }
@@ -68,7 +70,7 @@ const bool isPumpEnabled() {
   return state.tempSettings[state.pumpIndex].isPumpEnabled;
 }
 
-const char* getPumpSwitchLabel() {
+const char* getPumpSwitchText() {
   return isPumpEnabled() ? R_PUMP_SWITCH_ON_LABEL : R_PUMP_SWITCH_OFF_LABEL;
 }
 
@@ -79,7 +81,7 @@ const char* getPumpingInterval() {
 }
 
 const char* getPumpingDuration() {
-  static char buffer[5];
+  static char buffer[3];
   snprintf(buffer, sizeof(buffer), "%2u", state.tempSettings[state.pumpIndex].pumpingDurationSec);
   return buffer;
 }
@@ -91,9 +93,9 @@ const char* getPumpingRate() {
 }
 
 LcdBackCharmapView backCharmapView(lcd, BACK_CHARMAP_VIEW_ID, LCD_START_HORIZONTALLY, LCD_AUTO_VERTICALLY);
-LcdTextValueView<8> titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, getTitle);
+LcdTextValueView<8> titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, getTitle, PUMP_COUNT > 1);
 LcdSwitchView pumpSwitchView(lcd, PUMP_SWITCH_VIEW_ID, 1, LCD_AUTO_VERTICALLY, isPumpEnabled);
-LcdTextValueView<3> pumpSwitchLabelView(lcd, PUMP_SWITCH_LABEL_VIEW_ID, 4, LCD_AUTO_VERTICALLY, getPumpSwitchLabel, false);
+LcdTextValueView<3> pumpSwitchLabelView(lcd, PUMP_SWITCH_LABEL_VIEW_ID, 4, LCD_AUTO_VERTICALLY, getPumpSwitchText, false);
 LcdFlashTextView pumpingIntervalLabelView(lcd, PUMPING_INTERFAL_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
 LcdTextValueView<2> pumpingIntervalView(lcd, PUMPING_INTERVAL_VIEW_ID, 11, LCD_AUTO_VERTICALLY, getPumpingInterval, false);
 LcdFlashTextView pumpingIntervalUnitView(lcd, PUMPING_INTERVAL_UNIT_VIEW_ID, 13, LCD_AUTO_VERTICALLY, false);
@@ -115,6 +117,7 @@ void initViews() {
 
 void onInit(LcdPage& page, ILcdNavigation* navigator) {
   state.pumpIndex = navigator->hasArgument() ? navigator->getArgumentAs<uint8_t>() : 0;
+  state.isCalibrating = false;
 
   for (uint8_t i = 0; i < PUMP_COUNT; i++) {
     const Pump& pump = pumps[i];
@@ -144,7 +147,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
       const int8_t step = (enc.isFast() ? FAST_STEP_ML_PER_MIN : DEFAULT_STEP_ML_PER_MIN) * (enc.isRight() ? 1 : -1);
       uint16_t& pumpingRateMlPerMin = state.tempSettings[state.pumpIndex].pumpingRateMlPerMin;
       pumpingRateMlPerMin = stepValue<uint16_t>(pumpingRateMlPerMin, MIN_RATE_ML_PER_MIN, MAX_RATE_ML_PER_MIN, step);
-    } else {
+    } else if (!enc.isHold()) {
       enc.isRight() ? page.nextView() : page.prevView();
     }
   }
@@ -171,6 +174,34 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
         break;
     }
   }
+
+  if (enc.isHeld()) {
+    switch (page.getSelectedViewId()) {
+      case PUMPING_DURATION_LABEL_VIEW_ID:
+        pumpingDurationLabelView.beginEditing();
+        pumps[state.pumpIndex].startPumping();
+        state.calibrationStartedAt = millis();
+        state.isCalibrating = true;
+        break;
+    }
+  }
+
+  if (enc.isRelease()) {
+    switch (page.getSelectedViewId()) {
+      case PUMPING_DURATION_LABEL_VIEW_ID:
+        if (state.isCalibrating) {
+          pumpingDurationLabelView.endEditing();
+          pumps[state.pumpIndex].stopPumping();
+          state.isCalibrating = false;
+        }
+        break;
+    }
+  }
+
+  if (state.isCalibrating) {
+    state.tempSettings[state.pumpIndex].pumpingDurationSec =
+      castTo<uint8_t>((millis() - state.calibrationStartedAt) / 1000, MAX_DURATION_SEC);
+  }
 }
 
 void onClose(LcdPage& page, ILcdNavigation* navigator) {
@@ -178,6 +209,10 @@ void onClose(LcdPage& page, ILcdNavigation* navigator) {
     Pump& pump = pumps[i];
     const TempSettings& tempSettings = state.tempSettings[i];
     PumpSettings& pumpSettings = settings.pumpSettings[i];
+
+    if (pump.isPumping()) {
+      pump.stopPumping();
+    }
 
     pump.setEnabled(tempSettings.isPumpEnabled);
     pump.setPumpingIntervalDays(tempSettings.pumpingIntervalDays);

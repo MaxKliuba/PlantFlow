@@ -22,7 +22,7 @@ public:
 
     const uint32_t capacityDays = (capacityL * 1000UL) / dailyConsumptionMl;
 
-    return cast(capacityDays);
+    return castToUInt16(capacityDays);
   }
 
 private:

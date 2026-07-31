@@ -20,14 +20,28 @@ class LcdView {
     }
 
     void tick() {
-      if (!getFlag(FLAG_VISIBLE) && getFlag(FLAG_DRAWN)) {
-        close();
-      } else if (getFlag(FLAG_VISIBLE) && (checkAndUpdateDataChanges() || !getFlag(FLAG_DRAWN) || getFlag(FLAG_FOCUS_CHANGED) || getFlag(FLAG_DATA_CHANGED))) {
-        if (getFlag(FLAG_DRAWN) && !getFlag(FLAG_FOCUS_CHANGED)) {
-          clear();
+      if (!getFlag(FLAG_VISIBLE)) {
+        if (getFlag(FLAG_DRAWN)) {
+          close();
         }
-        draw();
+
+        return;
       }
+
+      const bool isDataChanged = checkAndUpdateDataChanges();
+      const bool shouldRedraw = !getFlag(FLAG_DRAWN) || isDataChanged || isFocusChanged();
+
+      if (!shouldRedraw) {
+        return;
+      }
+
+      const bool fullRedraw = getFlag(FLAG_DRAWN) && (isDataChanged || !isFocusChanged());
+
+      if (fullRedraw) {
+        clear();
+      }
+
+      draw();
     }
 
     virtual void clear() {
@@ -42,11 +56,13 @@ class LcdView {
       setFlag(FLAG_DRAWN, false);
     }
 
-    void close() {
+    void close(bool saveState = false) {
       clear();
 
-      setFlag(FLAG_SELECTED, false);
-      setFlag(FLAG_EDITING, false);
+      if (!saveState) {
+        setFlag(FLAG_SELECTED, false);
+        setFlag(FLAG_EDITING, false);
+      }
       setFlag(FLAG_DATA_CHANGED, false);
       setFlag(FLAG_FOCUS_CHANGED, true);
     }
@@ -141,12 +157,12 @@ class LcdView {
   protected:
     ILcd& _lcd;
 
-    bool isChanged() const {
-      return getFlag(FLAG_DATA_CHANGED) || getFlag(FLAG_FOCUS_CHANGED);
+    bool isFocusChanged() const {
+      return getFlag(FLAG_FOCUS_CHANGED);
     }
 
     virtual bool checkAndUpdateDataChanges() {
-      return false;
+      return getFlag(FLAG_DATA_CHANGED);
     }
 
     virtual void draw() {
@@ -211,8 +227,8 @@ class LcdPointerSelectableView : public LcdView {
       _lcd.setCursorBlinking(false);
 
       if (isEnabled()) {
-        uint8_t x = getXPosition();
-        uint8_t y = getYPosition();
+        const uint8_t x = getXPosition();
+        const uint8_t y = getYPosition();
 
         if (isEditing()) {
           _lcd.createChar(_POINTER_CHARMAP_LOCATION, _SELECTED_POINTER_CHARMAP);
@@ -371,14 +387,15 @@ class LcdScrollableTextView : public LcdPointerSelectableView {
     }
 
     bool checkAndUpdateDataChanges() override {
-      uint32_t now = millis();
+      const uint32_t now = millis();
+      const bool isChanged = LcdPointerSelectableView::checkAndUpdateDataChanges();
 
-      if (isChanged()) {
+      if (isChanged || isFocusChanged()) {
         _firstCharIndex = 0;
         _scrollingTimer = now;
       }
 
-      uint8_t textLength = getTextLength();
+      const uint8_t textLength = getTextLength();
       if (textLength > _width && (!_isFocusedScrollOnly || hasFocus()) && (now - _scrollingTimer >= _scrollPeriod)) {
         _scrollingTimer = now;
         _firstCharIndex = textLength < _firstCharIndex ? 0 : _firstCharIndex + 1;
@@ -386,7 +403,7 @@ class LcdScrollableTextView : public LcdPointerSelectableView {
         return true;
       }
 
-      return LcdPointerSelectableView::checkAndUpdateDataChanges();
+      return isChanged;
     }
 
     void draw() override {
@@ -394,8 +411,8 @@ class LcdScrollableTextView : public LcdPointerSelectableView {
 
       if (!_text) return;
 
-      uint8_t x = getXPosition();
-      uint8_t y = getYPosition();
+      const uint8_t x = getXPosition();
+      const uint8_t y = getYPosition();
       _lcd.setCursor(x, y);
 
       const uint8_t textLength = getTextLength();
@@ -404,7 +421,9 @@ class LcdScrollableTextView : public LcdPointerSelectableView {
           const uint8_t extendedLength = textLength + 2;
           for (uint8_t i = 0; i < _width; i++) {
             uint8_t index = _firstCharIndex + i;
-            if (index >= extendedLength) index -= extendedLength;
+            if (index >= extendedLength) {
+              index -= extendedLength;
+            }
             index < textLength ? _lcd.write(_text[index]) : _lcd.write(_BLANK_CHAR);
           }
         } else {
@@ -762,7 +781,7 @@ class LcdCheckableView : public LcdPointerSelectableView {
   protected:
     bool checkAndUpdateDataChanges() override {
       if (_getValue) {
-        bool currentValue = _getValue();
+        const bool currentValue = _getValue();
         if (_prevValue != currentValue) {
           _prevValue = currentValue;
 
@@ -929,8 +948,8 @@ class LcdProgressBarView : public LcdPointerSelectableView {
     void draw() override {
       LcdPointerSelectableView::draw();
 
-      uint8_t x = getXPosition();
-      uint8_t y = getYPosition();
+      const uint8_t x = getXPosition();
+      const uint8_t y = getYPosition();
 
       if (_prevNormalizedValue == 0) {
         _lcd.createChar(_PROGRESS_BAR_LEFT_CHARMAP_LOCATION, _PROGRESS_BAR_LEFT_CHARMAP);
@@ -1058,10 +1077,10 @@ class LcdGraphView : public LcdView {
       const uint8_t baseY = getYPosition();
 
       for (uint8_t x = 0; x < _width; x++) {
-        uint8_t index = x * _size / _width;
-        uint8_t value = umap(_values[index], _minValue, _maxValue, 1, _height * LCD_CHARMAP_HEIGHT);
+        const uint8_t index = x * _size / _width;
+        const uint8_t value = umap(_values[index], _minValue, _maxValue, 1, _height * LCD_CHARMAP_HEIGHT);
+        const uint8_t partialChar = value % LCD_CHARMAP_HEIGHT;
         uint8_t filledChars = value / LCD_CHARMAP_HEIGHT;
-        uint8_t partialChar = value % LCD_CHARMAP_HEIGHT;
 
         uint8_t xPos = baseX + x;
         uint8_t yPos = baseY + _height - 1;

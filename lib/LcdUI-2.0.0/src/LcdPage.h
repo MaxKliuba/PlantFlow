@@ -20,7 +20,7 @@ class LcdPageRow {
     }
 
   private:
-    LcdView** _views;
+    LcdView* const* _views;
     const uint8_t _size;
 };
 
@@ -79,13 +79,13 @@ class LcdPage {
       }
 
       LcdView* selectedView = nullptr;
-      uint8_t windowOffset = getMinWindowOffsetToRowIndex(_selectedRowIndex);
+      const uint8_t windowOffset = getMinWindowOffsetToRowIndex(_selectedRowIndex);
 
       for (uint8_t r = 0; r < _lcd.getRows(); r++) {
         if (windowOffset != 0 || getFlag(FLAG_DATA_CHANGED)) {
-          uint8_t prevRowIndex = _firstVisibleRowIndex + r;
+          const uint8_t prevRowIndex = _firstVisibleRowIndex + r;
           if (prevRowIndex < _pageLayout.getSize()) {
-            LcdPageRow* pageRow = _pageLayout.getByIndex(prevRowIndex);
+            const LcdPageRow* pageRow = _pageLayout.getByIndex(prevRowIndex);
             if (pageRow) {
               for (uint8_t i = 0; i < pageRow->getSize(); i++) {
                 LcdView* view = pageRow->getByIndex(i);
@@ -98,9 +98,9 @@ class LcdPage {
           }
         }
 
-        uint8_t rowIndex = _firstVisibleRowIndex + windowOffset + r;
+        const uint8_t rowIndex = _firstVisibleRowIndex + windowOffset + r;
         if (rowIndex < _pageLayout.getSize()) {
-          LcdPageRow* pageRow = _pageLayout.getByIndex(rowIndex);
+          const LcdPageRow* pageRow = _pageLayout.getByIndex(rowIndex);
           if (pageRow) {
             for (uint8_t i = 0; i < pageRow->getSize(); i++) {
               LcdView* view = pageRow->getByIndex(i);
@@ -166,12 +166,12 @@ class LcdPage {
       }
 
       for (uint8_t r = 0; r < _pageLayout.getSize(); r++) {
-        LcdPageRow* pageRow = _pageLayout.getByIndex(r);
+        const LcdPageRow* pageRow = _pageLayout.getByIndex(r);
         if (pageRow) {
           for (uint8_t i = 0; i < pageRow->getSize(); i++) {
             LcdView* view = pageRow->getByIndex(i);
             if (view) {
-              view->close();
+              view->close(saveState);
             }
           }
         }
@@ -281,10 +281,10 @@ class LcdPage {
 
     void selectViewByIdOrFirstEnabled(uint8_t id = LCD_NO_ID) {
       for (uint8_t r = 0; r < _pageLayout.getSize(); r++) {
-        LcdPageRow* pageRow = _pageLayout.getByIndex(r);
+        const LcdPageRow* pageRow = _pageLayout.getByIndex(r);
         if (pageRow) {
           for (uint8_t i = 0; i < pageRow->getSize(); i++) {
-            LcdView* view = pageRow->getByIndex(i);
+            const LcdView* view = pageRow->getByIndex(i);
             if (view && view->isEnabled() && (view->getId() == id || id == LCD_NO_ID)) {
               setFlag(FLAG_SELECTED_ROW_INDEX_CHANGED, true);
               _firstVisibleRowIndex = 0;
@@ -304,14 +304,14 @@ class LcdPage {
       int8_t r = _selectedRowIndex;
       
       while (r >= 0 && r < _pageLayout.getSize()) {
-        LcdPageRow* pageRow = _pageLayout.getByIndex(r);
+        const LcdPageRow* pageRow = _pageLayout.getByIndex(r);
         if (pageRow) {
           const uint8_t size = pageRow->getSize();
-          int8_t startViewIndex = (r == _selectedRowIndex ? _selectedViewIndex + step : (dir ? 0 : size - 1));
-          int8_t endViewIndex = dir ? size : -1;
+          const int8_t startViewIndex = (r == _selectedRowIndex ? _selectedViewIndex + step : (dir ? 0 : size - 1));
+          const int8_t endViewIndex = dir ? size : -1;
 
           for (int8_t i = startViewIndex; i != endViewIndex; i += step) {
-            LcdView* view = pageRow->getByIndex(i);
+            const LcdView* view = pageRow->getByIndex(i);
             if (view && view->isEnabled()) {
               setFlag(FLAG_SELECTED_ROW_INDEX_CHANGED, _selectedRowIndex != r);
               _selectedRowIndex = r;

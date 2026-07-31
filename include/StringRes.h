@@ -3,6 +3,7 @@
 #define R_TITLE_DECORATOR '|'
 #define R_TITLE_DECORATOR_PREV '<'
 #define R_TITLE_DECORATOR_NEXT '>'
+#define R_GREATER_THAN ">"
 #define R_DAYS 'd'
 #define R_HOURS 'h'
 #define R_MINUTES 'm'
@@ -12,7 +13,8 @@
 #define R_PUMPING_STATUS_LABEL F("Status:")
 #define R_PUMPING_OFF_VALUE "off"
 #define R_PUMPING_NOW_VALUE "now"
-#define R_START_PUMPING_BUTTON F("[Water]")
+#define R_START_PUMPING_BUTTON "[Water]"
+#define R_STOP_PUMPING_BUTTON "[Stop]"
 
 #define R_MENU_TITLE F("|Menu|")
 #define R_PUMP_SETTINGS_MENU_ITEM F("Pump")

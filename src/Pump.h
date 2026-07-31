@@ -67,7 +67,7 @@ public:
 
     const uint32_t dailyConsumptionMl = static_cast<uint32_t>(_pumpingRateMlPerMin) * _pumpingDurationSec / 60 / _pumpingIntervalDays;
 
-    return cast(dailyConsumptionMl);
+    return castToUInt16(dailyConsumptionMl);
   }
 
   bool isEnabled() const {

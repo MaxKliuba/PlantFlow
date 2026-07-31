@@ -51,9 +51,14 @@ class LcdPager : public ILcdNavigation {
       return _argument;
     }
 
-    void init() {     
-      _currentPage = _pages && _size > 0 ? _pages[0] : nullptr;
-      _pendingPage = nullptr;
+    void init() {
+      if (!getFlag(FLAG_SAVE_STATE) || !_currentPage) {
+        _currentPage =  (_pages && _size > 0) ? _pages[0] : nullptr;
+        _pendingPage = nullptr;
+
+        _backStackSize = 0;
+        _backStackHead = 0;
+      }
 
       setFlag(FLAG_INITIALIZED, true);
       setFlag(FLAG_DATA_CHANGED, false);
@@ -78,7 +83,7 @@ class LcdPager : public ILcdNavigation {
         setFlag(FLAG_DATA_CHANGED, false);
         setFlag(FLAG_SAVE_STATE, false);
       } else if (getFlag(FLAG_DATA_CHANGED)) {
-        _currentPage->close(this, false);
+        _currentPage->close(this);
         
         setFlag(FLAG_DATA_CHANGED, false);
         setFlag(FLAG_SAVE_STATE, false);
@@ -87,17 +92,22 @@ class LcdPager : public ILcdNavigation {
       _currentPage->tick(this);
     }
 
-    void close() {     
+    void close(bool saveState = false) {     
       if (_currentPage) {
-        _currentPage->close(this, false);
+        _currentPage->close(this, saveState);
       }
       
-      _currentPage = nullptr;
-      _pendingPage = nullptr;
+      if (!saveState) {
+        _currentPage = nullptr;
+        _pendingPage = nullptr;
+
+        _backStackSize = 0;
+        _backStackHead = 0;
+      }
 
       setFlag(FLAG_INITIALIZED, false);
       setFlag(FLAG_DATA_CHANGED, false);
-      setFlag(FLAG_SAVE_STATE, false);
+      setFlag(FLAG_SAVE_STATE, saveState);
     }
 
     void notifyDataChanged() {
@@ -109,14 +119,14 @@ class LcdPager : public ILcdNavigation {
     }
 
   private:
-    LcdPage** _pages;
+    LcdPage* const* _pages;
     const uint8_t _size;
     uint8_t _backStack[S ? S : 1];
 
     LcdPage* _currentPage = nullptr;
     LcdPage* _pendingPage = nullptr;
-    uint8_t _backStackHead = 0;
     uint8_t _backStackSize = 0;
+    uint8_t _backStackHead = 0;
     uintptr_t _argument = LCD_NO_ARG;
 
     uint8_t _flags = 0;

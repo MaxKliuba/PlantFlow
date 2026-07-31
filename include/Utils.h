@@ -3,8 +3,13 @@
 #include <Arduino.h>
 #include <avr/wdt.h>
 
-inline uint16_t cast(uint32_t value) {
-  return value > UINT16_MAX ? UINT16_MAX : static_cast<uint16_t>(value);
+template <typename T>
+inline T castTo(uint32_t value, T maxValue) {
+  return value > maxValue ? maxValue : static_cast<T>(value);
+}
+
+inline uint16_t castToUInt16(uint32_t value, uint16_t maxValue = UINT16_MAX) {
+  return castTo<uint16_t>(value, maxValue);
 }
 
 template <typename T>

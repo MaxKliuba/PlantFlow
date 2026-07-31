@@ -41,6 +41,7 @@ LcdPager<BACK_STACK_SIZE> pager(pages);
 #define ENC_A_PIN 3
 #define ENC_B_PIN 4
 #define ENC_BTN_PIN 2
+#define ENC_BTN_HOLD_TIMEOUT_MS 500
 
 EncButton2<EB_ENCBTN> enc(INPUT, ENC_A_PIN, ENC_B_PIN, ENC_BTN_PIN);
 
@@ -56,8 +57,8 @@ Pump pumps[PUMP_COUNT] = {
 
 Tank tank;
 
-#define AUTORETURN_TIMEOUT_MS 10000
-#define SLEEP_TIMEOUT_MS 30000
+#define AUTORETURN_TIMEOUT_MS 60000
+#define SLEEP_TIMEOUT_MS 60000
 
 uint32_t autoreturnTimer = 0;
 uint32_t sleepTimer = 0;
@@ -76,16 +77,11 @@ void onEncBtnInterrupt() {
 }
 
 void tickPumpsIfPumpPage();
+void handleAction(uint32_t);
 void handleAutoreturn(uint32_t);
 void handleSleep(uint32_t);
-void handleAction(uint32_t);
 
 void setup() {
-  pinMode(5, OUTPUT); // TODO: Stub for testing, remove later
-  digitalWrite(5, LOW);
-  pinMode(6, OUTPUT);
-  digitalWrite(6, HIGH);
-
   lcd.init();
   lcd.setBacklight(true);
 
@@ -96,6 +92,7 @@ void setup() {
   InfoPage::initViews();
   FactoryResetPage::initViews();
 
+  enc.setHoldTimeout(ENC_BTN_HOLD_TIMEOUT_MS);
   attachInterrupt(digitalPinToInterrupt(ENC_A_PIN), onEncAInterrupt, FALLING);
   attachInterrupt(digitalPinToInterrupt(ENC_BTN_PIN), onEncBtnInterrupt, FALLING);
 
@@ -135,6 +132,21 @@ void tickPumpsIfPumpPage() {
   }
 }
 
+void handleAction(uint32_t now) {
+  if (!hasAction) {
+    return;
+  }
+
+  autoreturnTimer = now;
+  sleepTimer = now;
+  hasAction = false;
+
+  if (isSleep) {
+    lcd.setBacklight(true);
+    isSleep = false;
+  }
+}
+
 void handleAutoreturn(uint32_t now) {
   if (pager.getCurrentPageId() == PUMP_PAGE_ID) {
     autoreturnTimer = now;
@@ -155,20 +167,5 @@ void handleSleep(uint32_t now) {
   if (now - sleepTimer >= SLEEP_TIMEOUT_MS) {
     lcd.setBacklight(false);
     isSleep = true;
-  }
-}
-
-void handleAction(uint32_t now) {
-  if (!hasAction) {
-    return;
-  }
-
-  autoreturnTimer = now;
-  sleepTimer = now;
-  hasAction = false;
-
-  if (isSleep) {
-    lcd.setBacklight(true);
-    isSleep = false;
   }
 }

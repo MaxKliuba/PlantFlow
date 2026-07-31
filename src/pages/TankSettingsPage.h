@@ -78,7 +78,7 @@ void onInit(LcdPage& page, ILcdNavigation* navigator) {
       dailyConsumptionMl += pump.calculateDailyConsumptionMl();
     }
   }
-  state.dailyConsumptionMl = cast(dailyConsumptionMl);
+  state.dailyConsumptionMl = castToUInt16(dailyConsumptionMl);
   state.capacityDays = Tank::calculateCapacityDays(state.capacityL, state.dailyConsumptionMl);
 }
 

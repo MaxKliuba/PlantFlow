@@ -14,10 +14,9 @@ namespace PumpPage {
 enum ViewId : uint8_t {
   MENU_CHARMAP_VIEW_ID,
   TITLE_VIEW_ID,
-  SETTINGS_CHARMAP_VIEW_ID,
   PUMPING_STATUS_LABEL_VIEW_ID,
   PUMPING_STATUS_VIEW_ID,
-  START_PUMPING_BUTTON_VIEW_ID,
+  PUMPING_BUTTON_VIEW_ID,
 };
 
 constexpr uint32_t MS_PER_SECOND = 1000UL;
@@ -27,6 +26,7 @@ constexpr uint32_t MS_PER_DAY = 24UL * MS_PER_HOUR;
 
 struct {
   uint8_t pumpIndex = 0;
+  bool isPumpingWhileHeld = false;
 } state;
 
 const char* getTitle() {
@@ -37,7 +37,7 @@ const char* getTitle() {
     "%c%s%u%c",
     state.pumpIndex == 0 ? R_TITLE_DECORATOR : R_TITLE_DECORATOR_PREV,
     R_PUMP_TITLE,
-    state.pumpIndex,
+    state.pumpIndex + 1,
     state.pumpIndex + 1 == PUMP_COUNT ? R_TITLE_DECORATOR : R_TITLE_DECORATOR_NEXT);
   return buffer;
 }
@@ -81,27 +81,30 @@ const char* getPumpingStatus() {
     buffer,
     sizeof(buffer),
     "%s%u%c",
-    unit != R_SECONDS ? ">" : "",
+    unit != R_SECONDS ? R_GREATER_THAN : "",
     time,
     unit);
 
   return buffer;
 }
 
+const char* getPumpingButtonText() {
+  return pumps[state.pumpIndex].isPumping() ? R_STOP_PUMPING_BUTTON : R_START_PUMPING_BUTTON;
+}
+
 LcdMenuCharmapView menuCharmapView(lcd, MENU_CHARMAP_VIEW_ID, LCD_START_HORIZONTALLY, LCD_AUTO_VERTICALLY);
 LcdTextValueView<8> titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, getTitle);
-LcdSettingsCharmapView settingsCharmapView(lcd, SETTINGS_CHARMAP_VIEW_ID, LCD_END_HORIZONTALLY, LCD_AUTO_VERTICALLY);
 LcdFlashTextView pumpingStatusLabelView(lcd, PUMPING_STATUS_LABEL_VIEW_ID, 1, LCD_AUTO_VERTICALLY);
 LcdTextValueView<4> pumpingStatusView(lcd, PUMPING_STATUS_VIEW_ID, 9, LCD_AUTO_VERTICALLY, getPumpingStatus, false);
-LcdFlashTextView startPumpingButtonView(lcd, START_PUMPING_BUTTON_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY);
+LcdTextValueView<7> pumpingButtonView(lcd, PUMPING_BUTTON_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, getPumpingButtonText);
 
 void initViews() {
   pumpingStatusLabelView.setText(R_PUMPING_STATUS_LABEL);
-  startPumpingButtonView.setText(R_START_PUMPING_BUTTON);
 }
 
 void onInit(LcdPage& page, ILcdNavigation* navigator) {
   state.pumpIndex = navigator->hasArgument() ? navigator->getArgumentAs<uint8_t>() : 0;
+  state.isPumpingWhileHeld = false;
 }
 
 void onTick(LcdPage& page, ILcdNavigation* navigator) {
@@ -109,7 +112,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
     if (page.getSelectedViewId() == titleView.getId() && titleView.isEditing() && PUMP_COUNT > 0) {
       const int8_t step = enc.isRight() ? 1 : -1;
       state.pumpIndex = stepValue<uint8_t>(state.pumpIndex, 0, PUMP_COUNT - 1, step);
-    } else {
+    } else if (!enc.isHold()) {
       enc.isRight() ? page.nextView() : page.prevView();
     }
   }
@@ -122,24 +125,56 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
       case TITLE_VIEW_ID:
         !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();
         break;
-      case SETTINGS_CHARMAP_VIEW_ID:
+      case PUMPING_BUTTON_VIEW_ID:
+        Pump& pump = pumps[state.pumpIndex];
+        pump.isPumping() ? pump.stopPumping() : pump.startPumping();
+        break;
+    }
+  }
+
+  if (enc.isHeld()) {
+    switch (page.getSelectedViewId()) {
+      case TITLE_VIEW_ID:
         navigator->navigateTo(PUMP_SETTINGS_PAGE_ID, ILcdNavigation::asArgument(state.pumpIndex));
         break;
-      case START_PUMPING_BUTTON_VIEW_ID:
-        pumps[state.pumpIndex].startPumping(); // TODO: Start pumping
+      case PUMPING_BUTTON_VIEW_ID:
+        pumpingButtonView.beginEditing();
+        pumps[state.pumpIndex].startPumping();
+        state.isPumpingWhileHeld = true;
+        break;
+    }
+  }
+
+  if (enc.isRelease()) {
+    switch (page.getSelectedViewId()) {
+      case PUMPING_BUTTON_VIEW_ID:
+        if (state.isPumpingWhileHeld) {
+          pumpingButtonView.endEditing();
+          pumps[state.pumpIndex].stopPumping();
+          state.isPumpingWhileHeld = false;
+        }
         break;
     }
   }
 }
 
-LcdView* row0[] = {&menuCharmapView, &titleView, &settingsCharmapView};
+void onClose(LcdPage& page, ILcdNavigation* navigator) {
+  for (uint8_t i = 0; i < PUMP_COUNT; i++) {
+    Pump& pump = pumps[i];
+    if (pump.isPumping()) {
+      pump.stopPumping();
+    }
+  }
+}
+
+LcdView* row0[] = {&menuCharmapView, &titleView};
 LcdView* row1[] = {&pumpingStatusLabelView, &pumpingStatusView};
-LcdView* row2[] = {&startPumpingButtonView};
+LcdView* row2[] = {&pumpingButtonView};
 LcdPageRow rows[] = {
   LcdPageRow(row0),
   LcdPageRow(row1),
   LcdPageRow(row2),
 };
 LcdPageLayout layout(rows);
-LcdPage page(lcd, PUMP_PAGE_ID, layout, onInit, onTick);
+LcdPage page(lcd, PUMP_PAGE_ID, layout, onInit, onTick, onClose);
 } // namespace PumpPage
