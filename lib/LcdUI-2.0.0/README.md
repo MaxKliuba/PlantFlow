@@ -3,8 +3,8 @@ A flexible UI framework for LCD1602, LCD2004, and other compatible character LCD
 
 ## Features
 * Easily build complex screens and menus in just a few lines of code ([examples](./examples/)).
-* `Page` — a screen with automatic lifecycle handling for views (supports both linear and grid layouts via `LcdPageRow` and `LcdPageLayout`).
-* `Pager` — a page manager supporting page navigation with an optional back stack, page state preservation, and argument passing.
+* `LcdPage` — a screen with automatic lifecycle handling for views (supports both linear and grid layouts via `LcdPageRow` and `LcdPageLayout`).
+* `LcdPager` — a page manager supporting page navigation with an optional back stack, page state preservation, and argument passing.
 * Built-in `LcdView` types:
   * `LcdTextView`
   * `LcdFlashTextView`
@@ -13,7 +13,7 @@ A flexible UI framework for LCD1602, LCD2004, and other compatible character LCD
   * `LcdCharView`
   * `LcdCharValueView`
   * `LcdCharmapView`
-  * `LcdCharmapSelectableView` (`LcdBackCharmapView`, `LcdMenuCharmapView`, `LcdApplyCharmapView`)
+  * `LcdCharmapSelectableView` (`LcdBackCharmapView`, `LcdMenuCharmapView`, `LcdSettingsCharmapView`, `LcdApplyCharmapView`)
   * `LcdSwitchView`
   * `LcdCheckBoxView`
   * `LcdProgressBarView`
@@ -21,10 +21,7 @@ A flexible UI framework for LCD1602, LCD2004, and other compatible character LCD
   * `LcdCustomView`
 * Compatible with any LCD library through the `ILcd` interface.
 
-## API Overview
-The following snippets demonstrate the basic concepts of LcdUI.
-
-#### Structure
+## Structure
 ```text
 LcdPager
 ├── LcdPage
@@ -35,6 +32,9 @@ LcdPager
 │       └── ...
 └── ...
 ```
+
+## API Overview
+The following snippets demonstrate the basic concepts of LcdUI.
 
 #### Initialize LcdUI
 ```cpp
@@ -104,14 +104,16 @@ navigator->navigateTo(MENU_PAGE_ID);
 
 navigator->navigateTo(
   MENU_PAGE_ID,
-  ILcdNavigation::asArgument(1),
+  1, // primitive argument
   true // saveState
 );
 
 navigator->navigateTo(
   SETTINGS_PAGE_ID,
-  ILcdNavigation::asArgument(&settings)
+  &settings // pointer argument
 );
+
+navigator->navigateBackTo(MENU_PAGE_ID);
 
 navigator->navigateBack();
 ```
@@ -120,5 +122,5 @@ navigator->navigateBack();
 ```cpp
 byte index = navigator->getArgumentAs<byte>();
 // or
-MySettings* settings = navigator->getArgumentAsPointer<MySettings>();
+MySettings* settings = navigator->getArgumentAsPtrTo<MySettings>();
 ```

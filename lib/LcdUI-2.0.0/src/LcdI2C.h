@@ -10,11 +10,11 @@ class LcdI2C : public ILcd {
       : _lcd(lcd), _cols(cols), _rows(rows) {}
 
     void init() override {
-        _lcd.init();
+      _lcd.init();
     }
 
     void setBacklight(bool isEnabled) override {
-        isEnabled ? _lcd.backlight() : _lcd.noBacklight();
+      isEnabled ? _lcd.backlight() : _lcd.noBacklight();
     }
 
     uint8_t getCols() const override {

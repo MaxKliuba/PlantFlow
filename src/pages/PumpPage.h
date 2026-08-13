@@ -103,7 +103,7 @@ void initViews() {
 }
 
 void onInit(LcdPage& page, ILcdNavigation* navigator) {
-  state.pumpIndex = navigator->hasArgument() ? navigator->getArgumentAs<uint8_t>() : 0;
+  state.pumpIndex = navigator->hasArgument() ? navigator->getArgumentAs<uint8_t>() : state.pumpIndex;
   state.isPumpingWhileHeld = false;
 }
 
@@ -135,7 +135,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
   if (enc.isHeld()) {
     switch (page.getSelectedViewId()) {
       case TITLE_VIEW_ID:
-        navigator->navigateTo(PUMP_SETTINGS_PAGE_ID, ILcdNavigation::asArgument(state.pumpIndex));
+        navigator->navigateTo(PUMP_SETTINGS_PAGE_ID, state.pumpIndex);
         break;
       case PUMPING_BUTTON_VIEW_ID:
         pumpingButtonView.beginEditing();

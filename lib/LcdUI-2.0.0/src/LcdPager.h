@@ -11,46 +11,6 @@ class LcdPager : public ILcdNavigation {
     template<size_t N>
     explicit LcdPager(LcdPage* (&pages)[N]) : _pages(pages), _size(N) {}
 
-    bool navigateTo(uint8_t pageId, uintptr_t argument, bool saveState) override {
-      if (_currentPage && pageId == _currentPage->getId()) {
-        return false;
-      }
-
-      LcdPage* page = findPageById(pageId);
-      if (page) {
-        _argument = argument;
-        _pendingPage = page;
-        setFlag(FLAG_SAVE_STATE, saveState);
-        if (_currentPage) {
-          pushToBackStack(_currentPage->getId());
-        }
-
-        return true;
-      }
-
-      return false;
-    }
-
-    bool navigateBack(uintptr_t argument) override {
-      uint8_t pageId = LCD_NO_ID;
-      if (popFromBackStack(pageId)) {
-        LcdPage* page = findPageById(pageId);
-        if (page) {
-          _argument = argument;
-          _pendingPage = page;
-          setFlag(FLAG_SAVE_STATE, false);
-
-          return true;
-        }
-      }
-
-      return false;
-    }
-
-    uintptr_t getArgument() const override {
-      return _argument;
-    }
-
     void init() {
       if (!getFlag(FLAG_SAVE_STATE) || !_currentPage) {
         _currentPage =  (_pages && _size > 0) ? _pages[0] : nullptr;
@@ -127,7 +87,6 @@ class LcdPager : public ILcdNavigation {
     LcdPage* _pendingPage = nullptr;
     uint8_t _backStackSize = 0;
     uint8_t _backStackHead = 0;
-    uintptr_t _argument = LCD_NO_ARG;
 
     uint8_t _flags = 0;
 
@@ -147,6 +106,59 @@ class LcdPager : public ILcdNavigation {
       }
     }
 
+    bool doNavigateTo(uint8_t pageId, bool saveState) override {
+      if (_currentPage && pageId == _currentPage->getId()) {
+        return false;
+      }
+
+      LcdPage* page = findPageById(pageId);
+      if (!page) {
+        return false;
+      }
+
+      if (_currentPage) {
+        pushToBackStack(_currentPage->getId());
+      }
+
+      return setPendingPageWithState(page, saveState);
+    }
+
+    bool doNavigateBackTo(uint8_t pageId) override {
+      if (_currentPage && pageId == _currentPage->getId()) {
+        return false;
+      }
+
+      LcdPage* page = findPageById(pageId);
+      if (!page) {
+        return false;
+      }
+
+      uint8_t poppedPageId;
+      while (popFromBackStack(poppedPageId)) {
+        if (poppedPageId == pageId) {
+          return setPendingPageWithState(page, false);
+        }
+
+        resetPageState(poppedPageId);
+      }
+
+      return setPendingPageWithState(page, false);
+    }
+
+    bool doNavigateBack() override {
+      uint8_t poppedPageId;
+      if (!popFromBackStack(poppedPageId)) {
+        return false;
+      }
+
+      LcdPage* poppedPage = findPageById(poppedPageId);
+      if (!poppedPage) {
+        return false;
+      }
+
+      return setPendingPageWithState(poppedPage, false);
+    }
+
     LcdPage* findPageById(uint8_t pageId) const {
       for (uint8_t i = 0; i < _size; i++) {
         LcdPage* page = _pages[i];
@@ -157,6 +169,24 @@ class LcdPager : public ILcdNavigation {
       }
 
       return nullptr;
+    }
+
+    void resetPageState(uint8_t pageId) {
+      LcdPage* page = findPageById(pageId);
+      if (page) {
+        page->resetState();
+      }
+    }
+
+    bool setPendingPageWithState(LcdPage* page, bool saveState) {
+      if (!page) {
+        return false;
+      }
+
+      _pendingPage = page;
+      setFlag(FLAG_SAVE_STATE, saveState);
+
+      return true;
     }
 
     bool pushToBackStack(uint8_t pageId) {

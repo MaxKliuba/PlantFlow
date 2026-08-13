@@ -155,7 +155,7 @@ void onTick(LcdPage& page, ILcdNavigation* navigator) {
   if (enc.hasClicks(1)) {
     switch (page.getSelectedViewId()) {
       case BACK_CHARMAP_VIEW_ID:
-        navigator->navigateBack(ILcdNavigation::asArgument(state.pumpIndex));
+        navigator->navigateBack(state.pumpIndex);
         break;
       case TITLE_VIEW_ID:
         !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();

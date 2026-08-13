@@ -56,12 +56,16 @@ class LcdView {
       setFlag(FLAG_DRAWN, false);
     }
 
+    void resetState() {
+      setFlag(FLAG_SELECTED, false);
+      setFlag(FLAG_EDITING, false);
+    }
+
     void close(bool saveState = false) {
       clear();
 
       if (!saveState) {
-        setFlag(FLAG_SELECTED, false);
-        setFlag(FLAG_EDITING, false);
+        resetState();
       }
       setFlag(FLAG_DATA_CHANGED, false);
       setFlag(FLAG_FOCUS_CHANGED, true);

@@ -24,7 +24,7 @@ public:
 
     if (_enabled && !_isPumping && elapsed >= _pumpingIntervalDays * MS_PER_DAY) {
       startPumping();
-    } else if (_isPumping && elapsed >= _pumpingDurationSec * MS_PER_SEC) {
+    } else if (_isPumping && elapsed >= _pumpingDurationSec * MS_PER_SECOND) {
       stopPumping();
     }
   }
@@ -65,7 +65,7 @@ public:
       return 0;
     }
 
-    const uint32_t dailyConsumptionMl = static_cast<uint32_t>(_pumpingRateMlPerMin) * _pumpingDurationSec / 60 / _pumpingIntervalDays;
+    const uint32_t dailyConsumptionMl = static_cast<uint32_t>(_pumpingRateMlPerMin) * _pumpingDurationSec / SECOND_PER_MINUTE / _pumpingIntervalDays;
 
     return castToUInt16(dailyConsumptionMl);
   }
@@ -107,8 +107,9 @@ public:
   }
 
 private:
-  static constexpr uint32_t MS_PER_SEC = 1000UL;
-  static constexpr uint32_t MS_PER_DAY = 24UL * 60UL * 60UL * MS_PER_SEC;
+  static constexpr uint32_t MS_PER_SECOND = 1000UL;
+  static constexpr uint32_t SECOND_PER_MINUTE = 60UL;
+  static constexpr uint32_t MS_PER_DAY = 24UL * 60UL * SECOND_PER_MINUTE * MS_PER_SECOND;
 
   const uint8_t _pin;
 

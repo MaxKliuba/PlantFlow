@@ -153,16 +153,32 @@ class LcdPage {
       }
     }
 
+    void resetState() {
+      _firstVisibleRowIndex = 0;
+      _selectedRowIndex = 0;;
+      _selectedViewIndex = 0;
+      _selectedViewId = LCD_NO_ID;
+
+      for (uint8_t r = 0; r < _pageLayout.getSize(); r++) {
+        const LcdPageRow* pageRow = _pageLayout.getByIndex(r);
+        if (pageRow) {
+          for (uint8_t i = 0; i < pageRow->getSize(); i++) {
+            LcdView* view = pageRow->getByIndex(i);
+            if (view) {
+              view->resetState();
+            }
+          }
+        }
+      }
+    }
+
     void close(ILcdNavigation* navigator = nullptr, bool saveState = false) {
       if (_onClose) {
         _onClose(*this, navigator);
       }
       
       if (!saveState) {
-        _firstVisibleRowIndex = 0;
-        _selectedRowIndex = 0;;
-        _selectedViewIndex = 0;
-        _selectedViewId = LCD_NO_ID;
+        resetState();
       }
 
       for (uint8_t r = 0; r < _pageLayout.getSize(); r++) {
