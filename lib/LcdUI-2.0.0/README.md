@@ -121,6 +121,6 @@ navigator->navigateBack();
 #### Receive navigation arguments
 ```cpp
 byte index = navigator->getArgumentAs<byte>();
-// or
+
 MySettings* settings = navigator->getArgumentAsPtrTo<MySettings>();
 ```
