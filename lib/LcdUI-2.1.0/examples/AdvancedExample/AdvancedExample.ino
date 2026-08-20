@@ -1,0 +1,86 @@
+#define VERSION F("v2.1.0")
+
+#include <LiquidCrystal_I2C.h> // https://docs.arduino.cc/libraries/liquidcrystal-i2c/#Releases
+#include <LcdUI.h>
+#include <LcdI2C.h>
+
+#include <EncButton2.h>
+
+#define LCD_ADDRESS 0x3f // 0x3f or 0x27
+#define LCD_COLS 16
+#define LCD_ROWS 2
+#define BACK_STACK_SIZE 2
+
+LiquidCrystal_I2C _lcd(LCD_ADDRESS, LCD_COLS, LCD_ROWS);
+LcdI2C lcd(_lcd, LCD_COLS, LCD_ROWS);
+
+#define ENC_A_PIN 3
+#define ENC_B_PIN 4
+#define ENC_BTN_PIN 2
+
+EncButton2<EB_ENCBTN> enc(INPUT, ENC_A_PIN, ENC_B_PIN, ENC_BTN_PIN);
+
+#define MAIN_PAGE_ID 0
+#define DATETIME_PAGE_ID 1
+#define DETAILS_PAGE_ID 2
+#define MENU_PAGE_ID 3
+#define SET_VALUES_PAGE_ID 4
+#define PROGRESSBAR_PAGE_ID 5
+#define GRAPH_PAGE_ID 6
+#define CUSTOM_VIEW_PAGE_ID 7
+#define RESET_VALUES_PAGE_ID 8
+
+struct Values {
+  byte textValue = 0;
+  byte charValue = 48;
+  bool switchValue = false;
+  bool checkBoxValue = false;
+  byte progressBarValue = 0;
+  uint8_t graphValues[16] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+};
+
+struct {
+  Values values;
+} state;
+
+#include "MainPage.h"
+#include "DateTimePage.h"
+#include "DetailsPage.h"
+#include "MenuPage.h"
+#include "SetValuesPage.h"
+#include "ProgressBarPage.h"
+#include "GraphPage.h"
+#include "CustomViewPage.h"
+#include "ResetValuesPage.h"
+
+LcdPage* pages[] = {
+  &MainPage::page,
+  &DateTimePage::page,
+  &DetailsPage::page,
+  &MenuPage::page,
+  &SetValuesPage::page,
+  &ProgressBarPage::page,
+  &GraphPage::page,
+  &CustomViewPage::page,
+  &ResetValuesPage::page,
+};
+LcdPager<BACK_STACK_SIZE> pager(pages);
+
+void setup() {
+  lcd.init();
+  lcd.setBacklight(true);
+
+  MainPage::initViews();
+  DateTimePage::initViews();
+  DetailsPage::initViews();
+  MenuPage::initViews();
+  SetValuesPage::initViews();
+  ProgressBarPage::initViews();
+  GraphPage::initViews();
+  ResetValuesPage::initViews();
+}
+
+void loop() {
+  enc.tick();
+  pager.tick();
+}
