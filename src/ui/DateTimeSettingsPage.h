@@ -10,8 +10,7 @@
 #include "Utils.h"
 
 extern LcdI2C lcd;
-// TODO: extern RTC_DS3231 rtc;
-extern RTC_Millis rtc;
+extern RTC_Millis rtc; // TODO: extern RTC_DS3231 rtc;
 extern EncButton2<EB_ENCBTN> enc;
 
 namespace DateTimeSettingsPage {

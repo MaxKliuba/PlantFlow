@@ -247,5 +247,5 @@ LcdPageRow rows[] = {
   LcdPageRow(row4),
 };
 LcdPageLayout layout(rows);
-LcdPage page(lcd, PUMP_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose);
+LcdPage page(lcd, PUMPING_SETTINGS_PAGE_ID, layout, onInit, onTick, onClose);
 } // namespace PumpingSettingsPage

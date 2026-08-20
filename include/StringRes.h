@@ -16,11 +16,12 @@
 #define R_START_PUMPING_BUTTON "[Water]"
 #define R_STOP_PUMPING_BUTTON "[Stop]"
 
+#define R_TIME_INDICATOR F(".")
+
 #define R_MENU_TITLE F("|Menu|")
 #define R_PUMPING_SETTINGS_MENU_ITEM F("Pumping")
 #define R_TANK_SETTINGS_MENU_ITEM F("Tank")
 #define R_DATE_TIME_SETTINGS_MENU_ITEM F("Date/Time")
-#define R_INFO_MENU_ITEM F("Info")
 #define R_FACTORY_RESET_MENU_ITEM F("Factory reset")
 
 #define R_PUMPING_SWITCH_OFF_LABEL "off"
@@ -43,8 +44,6 @@
 #define R_DATE_LABEL F("D:")
 #define R_TIME_DELIMITER F(":")
 #define R_DATE_DELIMITER F("/  /")
-
-#define R_INFO_TITLE F("|Info|")
 
 #define R_FACTORY_RESET_TITLE F("Factory reset?")
 #define R_NO_BUTTON F("[No]")

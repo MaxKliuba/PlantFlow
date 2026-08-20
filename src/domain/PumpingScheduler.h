@@ -1,8 +1,8 @@
 #pragma once
 
 #include <Arduino.h>
-#include "Pump.h"
 #include "Utils.h"
+#include "Pump.h"
 
 class PumpingScheduler final {
 public:
@@ -66,7 +66,10 @@ public:
       return 0;
     }
 
-    return _pump.getRateMlPerMin() * _durationSec / _SECONDS_PER_MINUTE / _intervalDays;
+    const uint32_t dailyConsumptionMl = static_cast<uint32_t>(_pump.getRateMlPerMin()) *
+                                        _durationSec / _SECONDS_PER_MINUTE / _intervalDays;
+
+    return castToUInt16(dailyConsumptionMl);
   }
 
   bool isEnabled() const {

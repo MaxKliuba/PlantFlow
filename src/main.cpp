@@ -16,11 +16,11 @@
 #include "domain/Tank.h"
 #include "ui/PageId.h"
 #include "ui/MainPage.h"
+#include "ui/ClockPage.h"
 #include "ui/MenuPage.h"
 #include "ui/PumpingSettingsPage.h"
 #include "ui/TankSettingsPage.h"
 #include "ui/DateTimeSettingsPage.h"
-#include "ui/InfoPage.h"
 #include "ui/FactoryResetPage.h"
 
 #define LCD_ADDRESS 0x3f // 0x3f or 0x27
@@ -33,11 +33,11 @@ LcdI2C lcd(_lcd, LCD_COLS, LCD_ROWS);
 
 LcdPage* pages[] = {
   &MainPage::page,
+  &ClockPage::page,
   &MenuPage::page,
   &PumpingSettingsPage::page,
   &TankSettingsPage::page,
   &DateTimeSettingsPage::page,
-  &InfoPage::page,
   &FactoryResetPage::page,
 };
 LcdPager<BACK_STACK_SIZE> pager(pages);
@@ -86,13 +86,11 @@ PumpingScheduler pumpingSchedulers[CHANNEL_COUNT] = {
 
 Tank tank;
 
-#define AUTORETURN_TIMEOUT_MS 10000
-#define SLEEP_TIMEOUT_MS 20000
+#define SCREENSAVER_TIMEOUT_MS 20000
 
-uint32_t autoreturnTimer = 0;
-uint32_t sleepTimer = 0;
-bool isSleep = false;
-bool wakeUpRequested = false;
+uint32_t lastActivityAt = 0;
+bool isScreensaverActive = false;
+bool screensaverExitRequested = false;
 
 void onInterrupt() {
   encActionRequested = true;
@@ -100,10 +98,10 @@ void onInterrupt() {
 }
 
 void tickPumpingSchedulers();
+bool isPumping();
 void handleEncAction();
-void handleAutoreturn();
-void handleSleep();
-void handleWakeUp();
+void handleScreensaver();
+void handleScreensaverExit();
 
 void setup() {
   lcd.init();
@@ -114,11 +112,9 @@ void setup() {
   PumpingSettingsPage::initViews();
   TankSettingsPage::initViews();
   DateTimeSettingsPage::initViews();
-  InfoPage::initViews();
   FactoryResetPage::initViews();
 
-  rtc.begin(DateTime(F(__DATE__), F(__TIME__)));
-  // TODO: rtc.begin();
+  rtc.begin(DateTime(F(__DATE__), F(__TIME__))); // TODO: rtc.begin();
   // if (rtc.lostPower()) {
   //   rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
   // }
@@ -149,9 +145,8 @@ void loop() {
   tickPumpingSchedulers();
 
   handleEncAction();
-  // TODO: handleAutoreturn();
-  // TODO: handleSleep();
-  // TODO: handleWakeUp();
+  handleScreensaver();
+  handleScreensaverExit();
 }
 
 void tickPumpingSchedulers() {
@@ -164,6 +159,16 @@ void tickPumpingSchedulers() {
   }
 }
 
+bool isPumping() {
+  for (PumpingScheduler& scheduler : pumpingSchedulers) {
+    if (scheduler.isPumping()) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 void handleEncAction() {
   if (!encActionRequested) {
     return;
@@ -171,54 +176,40 @@ void handleEncAction() {
 
   const uint32_t now = millis();
 
-  autoreturnTimer = now;
-  sleepTimer = now;
-  wakeUpRequested = isSleep;
+  lastActivityAt = now;
+  screensaverExitRequested = isScreensaverActive;
 
   encActionRequested = false;
 }
 
-void handleAutoreturn() {
-  const uint32_t now = millis();
-
-  if (pager.getCurrentPageId() == PUMP_PAGE_ID || PumpingSettingsPage::state.isDurationCalibrating) {
-    autoreturnTimer = now;
-
-    return;
-  }
-
-  if (now - autoreturnTimer >= AUTORETURN_TIMEOUT_MS) {
-    pager.navigateBackTo(PUMP_PAGE_ID);
-    autoreturnTimer = now;
-  }
-}
-
-void handleSleep() {
-  if (isSleep) {
+void handleScreensaver() {
+  if (isScreensaverActive) {
     return;
   }
 
   const uint32_t now = millis();
 
-  if (MainPage::state.isPumpingWhileHeld || PumpingSettingsPage::state.isDurationCalibrating) {
-    sleepTimer = now;
+  if (MainPage::state.isPumpingWhileHeld || PumpingSettingsPage::state.isDurationCalibrating || isPumping()) {
+    lastActivityAt = now;
 
     return;
   }
 
-  if (now - sleepTimer >= SLEEP_TIMEOUT_MS) {
+  if (now - lastActivityAt >= SCREENSAVER_TIMEOUT_MS) {
+    pager.navigateTo(CLOCK_PAGE_ID);
     lcd.setBacklight(false);
-    sleepTimer = now;
-    isSleep = true;
+    lastActivityAt = now;
+    isScreensaverActive = true;
   }
 }
 
-void handleWakeUp() {
-  if (!wakeUpRequested) {
+void handleScreensaverExit() {
+  if (!screensaverExitRequested) {
     return;
   }
 
+  pager.navigateBack();
   lcd.setBacklight(true);
-  wakeUpRequested = false;
-  isSleep = false;
+  screensaverExitRequested = false;
+  isScreensaverActive = false;
 }

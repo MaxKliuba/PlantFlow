@@ -47,12 +47,12 @@ const char* getTitle() {
 const char* getPumpingStatus() {
   PumpingScheduler& scheduler = pumpingSchedulers[state.channelIndex];
 
-  if (!scheduler.isEnabled()) {
-    return R_PUMPING_OFF_VALUE;
-  }
-
   if (scheduler.isPumping()) {
     return R_PUMPING_NOW_VALUE;
+  }
+
+  if (!scheduler.isEnabled()) {
+    return R_PUMPING_OFF_VALUE;
   }
 
   const uint32_t timestampSec = scheduler.calculateSecondsUntilNextPumping();
@@ -131,7 +131,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
         break;
       case PUMPING_BUTTON_VIEW_ID:
         PumpingScheduler& scheduler = pumpingSchedulers[state.channelIndex];
-        scheduler.isPumping() ? scheduler.stopPumping() : scheduler.startPumping();
+        if (scheduler.isEnabled()) {
+          scheduler.isPumping() ? scheduler.stopPumping() : scheduler.startPumping();
+        }
         break;
     }
   }
@@ -139,7 +141,7 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
   if (enc.isHeld()) {
     switch (page.getSelectedViewId()) {
       case TITLE_VIEW_ID:
-        navigator->navigateTo(PUMP_SETTINGS_PAGE_ID, state.channelIndex);
+        navigator->navigateTo(PUMPING_SETTINGS_PAGE_ID, state.channelIndex);
         break;
       case PUMPING_BUTTON_VIEW_ID:
         pumpingButtonView.beginEditing();
@@ -180,5 +182,5 @@ LcdPageRow rows[] = {
   LcdPageRow(row2),
 };
 LcdPageLayout layout(rows);
-LcdPage page(lcd, PUMP_PAGE_ID, layout, onInit, onTick, onClose);
+LcdPage page(lcd, MAIN_PAGE_ID, layout, onInit, onTick, onClose);
 } // namespace MainPage
