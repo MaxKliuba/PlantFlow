@@ -156,7 +156,7 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       uint16_t& pumpingRateMlPerMin = state.tempPumpingSettings[state.channelIndex].rateMlPerMin;
       pumpingRateMlPerMin = stepValue<uint16_t>(pumpingRateMlPerMin, MIN_RATE_ML_PER_MIN, MAX_RATE_ML_PER_MIN, step);
     } else if (!enc.isHold()) {
-      isRight ? page.nextView() : page.prevView();
+      isRight ? page.selectNextView() : page.selectPreviousView();
     }
   }
 
@@ -166,7 +166,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
         navigator->navigateBack(state.channelIndex);
         break;
       case TITLE_VIEW_ID:
-        !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();
+        if (CHANNEL_COUNT > 1) {
+          !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();
+        }
         break;
       case PUMPING_SWITCH_VIEW_ID:
         state.tempPumpingSettings[state.channelIndex].enabled = !state.tempPumpingSettings[state.channelIndex].enabled;

@@ -30,9 +30,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       navigator->navigateTo(enc.isRight() ? DETAILS_PAGE_ID : MAIN_PAGE_ID);
     } else {
       if (enc.isRight()) {
-        page.nextView();
+        page.selectNextView();
       } else {
-        page.prevView();
+        page.selectPreviousView();
       }
     }
   }

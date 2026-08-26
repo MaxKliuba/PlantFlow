@@ -26,9 +26,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       }
     } else {
       if (enc.isRight()) {
-        page.nextView();
+        page.selectNextView();
       } else {
-        page.prevView();
+        page.selectPreviousView();
       }
     }
   }

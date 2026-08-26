@@ -18,11 +18,9 @@ enum Char : uint8_t {
   _7,
   _8,
   _9,
-  __, // BLANK
-  _X, // FILLED
 };
 
-constexpr uint8_t _SYMBOLS[][WIDTH * HEIGHT] = {
+constexpr uint8_t _SYMBOLS[10][WIDTH * HEIGHT] = {
   {1, 7, 0, 1, 5, 0}, // 0
   {_BLANK_CHAR, _BLANK_CHAR, 0, _BLANK_CHAR, _BLANK_CHAR, 0}, // 1
   {4, 2, 0, 1, 5, 5}, // 2
@@ -33,8 +31,6 @@ constexpr uint8_t _SYMBOLS[][WIDTH * HEIGHT] = {
   {1, 7, 0, _BLANK_CHAR, _BLANK_CHAR, 0}, // 7
   {1, 2, 0, 1, 5, 0}, // 8
   {1, 2, 0, 6, 5, 0}, // 9
-  {_BLANK_CHAR, _BLANK_CHAR, _BLANK_CHAR, _BLANK_CHAR, _BLANK_CHAR, _BLANK_CHAR}, // BLANK
-  {_FILLED_CHAR, _FILLED_CHAR, _FILLED_CHAR, _FILLED_CHAR, _FILLED_CHAR, _FILLED_CHAR}, // FILLED
 };
 
 constexpr uint8_t _CHARMAPS[][8] = {
@@ -128,10 +124,10 @@ constexpr uint8_t _CHARMAPS[][8] = {
   },
 };
 
-void print(ILcd& lcd, Char c, uint8_t x, uint8_t y) {
+void print(ILcd& lcd, Char chr, uint8_t x, uint8_t y) {
   for (uint8_t i = 0; i < HEIGHT; i++) {
     for (uint8_t j = 0; j < WIDTH; j++) {
-      uint8_t location = _SYMBOLS[c][WIDTH * i + j];
+      uint8_t location = _SYMBOLS[chr][WIDTH * i + j];
       switch (location) {
         case _BLANK_CHAR:
           lcd.setCursor(x + j, y + i);

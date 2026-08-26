@@ -117,7 +117,7 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       const int8_t step = isRight ? 1 : -1;
       state.channelIndex = stepValue<uint8_t>(state.channelIndex, 0, CHANNEL_COUNT - 1, step);
     } else if (!enc.isHold()) {
-      isRight ? page.nextView() : page.prevView();
+      isRight ? page.selectNextView() : page.selectPreviousView();
     }
   }
 
@@ -127,7 +127,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
         navigator->navigateTo(MENU_PAGE_ID);
         break;
       case TITLE_VIEW_ID:
-        !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();
+        if (CHANNEL_COUNT > 1) {
+          !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();
+        }
         break;
       case PUMPING_BUTTON_VIEW_ID:
         PumpingScheduler& scheduler = pumpingSchedulers[state.channelIndex];

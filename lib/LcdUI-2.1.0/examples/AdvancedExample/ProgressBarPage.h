@@ -29,9 +29,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       enc.isRight() ? state.values.progressBarValue++ : state.values.progressBarValue--;
     } else {
       if (enc.isRight()) {
-        page.nextView();
+        page.selectNextView();
       } else {
-        page.prevView();
+        page.selectPreviousView();
       }
     }
   }

@@ -7,8 +7,9 @@ A flexible UI framework for LCD1602, LCD2004, and other compatible character LCD
 * `LcdPager` — a page manager supporting page navigation with an optional back stack, page state preservation, and argument passing.
 * Built-in `LcdView` types:
   * `LcdTextView`
+  * `LcdEmptyView`
   * `LcdFlashTextView`
-  * `LcdScrollableTextView`
+  * `LcdHScrollTextView`, `LcdVScrollTextView`
   * `LcdTextValueView`
   * `LcdCharView`
   * `LcdCharValueView`

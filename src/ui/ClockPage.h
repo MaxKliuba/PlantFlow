@@ -19,7 +19,7 @@ enum ViewId : uint8_t {
   SECOND_VIEW_ID,
 };
 
-constexpr uint8_t INDICATOR_BLINK_DURATION_MS = 100;
+constexpr uint8_t INDICATOR_BLINK_DURATION_MS = 250;
 
 struct {
   uint8_t hour;
@@ -41,22 +41,10 @@ void onDrawHour(ILcd& lcd, LcdView& view) {
   BigFont::print(lcd, static_cast<BigFont::Char>(getUnits(state.hour)), view.getXPosition() + BigFont::WIDTH, view.getYPosition());
 }
 
-void onClearHour(ILcd& lcd, LcdView& view) {
-  BigFont::print(lcd, BigFont::Char::__, view.getXPosition(), view.getYPosition());
-  BigFont::print(lcd, BigFont::Char::__, view.getXPosition() + BigFont::WIDTH, view.getYPosition());
-}
-
 void onDrawIndicator(ILcd& lcd, LcdView& view) {
   for (uint8_t i = 0; i < BigFont::HEIGHT; i++) {
     lcd.setCursor(view.getXPosition(), view.getYPosition() + i);
     lcd.print(R_TIME_INDICATOR);
-  }
-}
-
-void onClearIndicator(ILcd& lcd, LcdView& view) {
-  for (uint8_t i = 0; i < BigFont::HEIGHT; i++) {
-    lcd.setCursor(view.getXPosition(), view.getYPosition() + i);
-    lcd.write(_BLANK_CHAR);
   }
 }
 
@@ -65,20 +53,15 @@ void onDrawMinute(ILcd& lcd, LcdView& view) {
   BigFont::print(lcd, static_cast<BigFont::Char>(getUnits(state.minute)), view.getXPosition() + BigFont::WIDTH, view.getYPosition());
 }
 
-void onClearMinute(ILcd& lcd, LcdView& view) {
-  BigFont::print(lcd, BigFont::Char::__, view.getXPosition(), view.getYPosition());
-  BigFont::print(lcd, BigFont::Char::__, view.getXPosition() + BigFont::WIDTH, view.getYPosition());
-}
-
 const char* getSecond() {
   static char buffer[3];
   snprintf(buffer, sizeof(buffer), "%02u", state.second);
   return buffer;
 }
 
-LcdCustomView hourView(lcd, HOUR_VIEW_ID, 0, LCD_AUTO_VERTICALLY, onDrawHour, onClearHour, false);
-LcdCustomView indicatorView(lcd, INDICATOR_VIEW_ID, 6, LCD_AUTO_VERTICALLY, onDrawIndicator, onClearIndicator, false);
-LcdCustomView minuteView(lcd, MINUTE_VIEW_ID, 7, LCD_AUTO_VERTICALLY, onDrawMinute, onClearMinute, false);
+LcdCustomView hourView(lcd, HOUR_VIEW_ID, 0, LCD_AUTO_VERTICALLY, BigFont::WIDTH * 2, BigFont::HEIGHT, onDrawHour, false);
+LcdCustomView indicatorView(lcd, INDICATOR_VIEW_ID, 6, LCD_AUTO_VERTICALLY, 1, BigFont::HEIGHT, onDrawIndicator, false);
+LcdCustomView minuteView(lcd, MINUTE_VIEW_ID, 7, LCD_AUTO_VERTICALLY, BigFont::WIDTH * 2, BigFont::HEIGHT, onDrawMinute, false);
 LcdTextValueView<2> secondView(lcd, SECOND_VIEW_ID, 13, LCD_AUTO_VERTICALLY, getSecond, false);
 
 void onInit(LcdPage& page, LcdNavigator* navigator) {

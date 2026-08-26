@@ -92,7 +92,7 @@ constexpr uint8_t _GRAPH_CHARMAP_LOCATIONS[7] = {
   _GRAPH_7_CHARMAP_LOCATION,
 };
 
-constexpr uint8_t _BLANK_CHAR = 32;
+constexpr uint8_t _BLANK_CHAR = ' ';
 constexpr uint8_t _FILLED_CHAR = 255;
 
 constexpr uint8_t _UP_ARROW_CHAR = '^';
@@ -371,17 +371,24 @@ constexpr uint8_t LCD_CHARMAP_WIDTH = 5;
 constexpr uint8_t LCD_CHARMAP_HEIGHT = 8;
 
 constexpr uint8_t LCD_START_HORIZONTALLY = 0;
-constexpr uint8_t LCD_CENTER_HORIZONTALLY = 254;
-constexpr uint8_t LCD_END_HORIZONTALLY = 255;
+constexpr uint8_t LCD_CENTER_HORIZONTALLY = UINT8_MAX - 1;
+constexpr uint8_t LCD_END_HORIZONTALLY = UINT8_MAX;
 constexpr uint8_t LCD_AUTO_VERTICALLY = 0;
+
+enum LcdScrollMode : uint8_t {
+  LCD_SCROLL_FOCUSED,
+  LCD_SCROLL_MANUAL,
+  LCD_SCROLL_AUTO,
+};
 
 enum LcdScrollPeriod : uint16_t {
   LCD_SCROLL_SLOW = 900,
-  LCD_SCROLL_NORMAL = 450,
-  LCD_SCROLL_FAST = 300
+  LCD_SCROLL_NORMAL = 600,
+  LCD_SCROLL_FAST = 300,
 };
 
 constexpr uint8_t LCD_NO_ID = UINT8_MAX;
+constexpr uint8_t LCD_DEFAULT_ID = UINT8_MAX - 1;
 constexpr uintptr_t LCD_NO_ARG = UINTPTR_MAX;
 
 inline uint8_t umap(uint8_t value, uint8_t inMin, uint8_t inMax, uint8_t outMin, uint8_t outMax) {

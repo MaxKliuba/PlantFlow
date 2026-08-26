@@ -37,9 +37,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       graphView.notifyDataChanged();
     } else {
       if (enc.isRight()) {
-        page.nextView();
+        page.selectNextView();
       } else {
-        page.prevView();
+        page.selectPreviousView();
       }
     }
   }

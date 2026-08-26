@@ -3,30 +3,21 @@ const byte BACK_CHARMAP_VIEW_ID = 0;
 const byte CUSTOM_VIEW_ID = 1;
 
 void onDraw(ILcd& lcd, LcdView& view) {
-  for (uint8_t i = 0; i < 2; i++) {
-    lcd.setCursor(view.getXPosition(), i);
+  for (uint8_t i = 0; i < view.getHeight(); i++) {
+    lcd.setCursor(view.getXPosition(), view.getYPosition() + i);
     lcd.print(F("+-----------+"));
   }
 }
 
-void onClear(ILcd& lcd, LcdView& view) {
-  for (uint8_t i = 0; i < 2; i++) {
-    lcd.setCursor(view.getXPosition(), i);
-    for (uint8_t j = 0; j < 13; j++) {
-      lcd.write(_BLANK_CHAR);
-    }
-  }
-}
-
 LcdBackCharmapView backCharmapView(lcd, BACK_CHARMAP_VIEW_ID, LCD_START_HORIZONTALLY, LCD_AUTO_VERTICALLY);
-LcdCustomView customView(lcd, CUSTOM_VIEW_ID, 3, LCD_AUTO_VERTICALLY, onDraw, onClear);
+LcdCustomView customView(lcd, CUSTOM_VIEW_ID, 3, LCD_AUTO_VERTICALLY, 13, 2, onDraw);
 
 void onTick(LcdPage& page, LcdNavigator* navigator) {
   if (enc.isTurn()) {
     if (enc.isRight()) {
-      page.nextView();
+      page.selectNextView();
     } else {
-      page.prevView();
+      page.selectPreviousView();
     }
   }
 

@@ -129,7 +129,7 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
     } else if (page.getSelectedViewId() == yearValueView.getId() && yearValueView.isEditing()) {
       state.year = stepValue<uint8_t>(state.year, MIN_YEAR, MAX_YEAR, step);
     } else {
-      isRight ? page.nextView() : page.prevView();
+      isRight ? page.selectNextView() : page.selectPreviousView();
     }
   }
 

@@ -12,13 +12,17 @@ ILcd	KEYWORD1
 LcdI2C	KEYWORD1
 
 LcdUtils	KEYWORD1
+LcdScrollMode	KEYWORD1
 LcdScrollPeriod	KEYWORD1
 
 LcdView	KEYWORD1
+LcdEmptyView	KEYWORD1
 LcdPointerSelectableView	KEYWORD1
 LcdTextView	KEYWORD1
 LcdFlashTextView	KEYWORD1
 LcdScrollableTextView	KEYWORD1
+LcdHScrollTextView	KEYWORD1
+LcdVScrollTextView	KEYWORD1
 LcdTextValueView	KEYWORD1
 LcdCursorSelectableView	KEYWORD1
 LcdCharView	KEYWORD1
@@ -36,11 +40,11 @@ LcdProgressBarView	KEYWORD1
 LcdGraphView	KEYWORD1
 LcdCustomView	KEYWORD1
 
+LcdNavigator	KEYWORD1
+
 LcdPageRow	KEYWORD1
 LcdPageLayout	KEYWORD1
 LcdPage	KEYWORD1
-
-ILcdNavigation	KEYWORD1
 
 LcdPager	KEYWORD1
 
@@ -72,6 +76,7 @@ beginEditing	KEYWORD2
 endEditing	KEYWORD2
 notifyDataChanged	KEYWORD2
 getWidth	KEYWORD2
+getHeight	KEYWORD2
 getId	KEYWORD2
 getXPosition	KEYWORD2
 setXPosition	KEYWORD2
@@ -87,24 +92,24 @@ setVisible	KEYWORD2
 
 getText	KEYWORD2
 setText	KEYWORD2
-isScrollOnlyWhenFocused	KEYWORD2
-setScrollOnlyWhenFocused	KEYWORD2
+scrollForward	KEYWORD2
+scrollBackward	KEYWORD2
+setWidth	KEYWORD2
+getScrollMode	KEYWORD2
+setScrollMode	KEYWORD2
 getScrollPeriod	KEYWORD2
 setScrollPeriod	KEYWORD2
+setHeight	KEYWORD2
 setValueCallback	KEYWORD2
 getChar	KEYWORD2
 setChar	KEYWORD2
 setCharmap	KEYWORD2
-setWidth	KEYWORD2
 getMinValue	KEYWORD2
 setMinValue	KEYWORD2
 getMaxValue	KEYWORD2
 setMaxValue	KEYWORD2
-getHeight	KEYWORD2
-setHeight	KEYWORD2
 setValues	KEYWORD2
 setOnDrawCallback	KEYWORD2
-setOnClearCallback	KEYWORD2
 
 navigateTo	KEYWORD2
 navigateBackTo	KEYWORD2
@@ -120,8 +125,8 @@ resetState	KEYWORD2
 close	KEYWORD2
 selectViewById	KEYWORD2
 selectFirstEnabledView	KEYWORD2
-nextView	KEYWORD2
-prevView	KEYWORD2
+selectNextView	KEYWORD2
+selectPreviousView	KEYWORD2
 notifyDataChanged	KEYWORD2
 getId	KEYWORD2
 getSelectedViewId	KEYWORD2
@@ -197,10 +202,15 @@ LCD_START_HORIZONTALLY	LITERAL1
 LCD_CENTER_HORIZONTALLY	LITERAL1
 LCD_END_HORIZONTALLY	LITERAL1
 LCD_AUTO_VERTICALLY	LITERAL1
+LCD_SCROLL_FOCUSED	LITERAL1
+LCD_SCROLL_MANUAL	LITERAL1
+LCD_SCROLL_AUTO	LITERAL1
 LCD_SCROLL_SLOW	LITERAL1
 LCD_SCROLL_NORMAL	LITERAL1
 LCD_SCROLL_FAST	LITERAL1
 LCD_NO_ID	LITERAL1
+LCD_DEFAULT_ID	LITERAL1
 LCD_NO_ARG	LITERAL1
+nullptr	LITERAL1
 
 ##########################################

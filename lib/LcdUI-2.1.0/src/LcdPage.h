@@ -139,11 +139,11 @@ class LcdPage {
       selectViewByIdOrFirstEnabled();
     }
 
-    void nextView() {
+    void selectNextView() {
       stepView(_selectedRowIndex, _selectedViewIndex, true);
     }
 
-    void prevView() {
+    void selectPreviousView() {
       stepView(_selectedRowIndex, _selectedViewIndex, false);
     }
 
@@ -342,8 +342,8 @@ class LcdPage {
       }
     }
 
-    void stepView(uint8_t initialRowIndex, uint8_t initialViewIndex, bool isForward) {
-      const int8_t step = isForward ? 1 : -1;
+    void stepView(uint8_t initialRowIndex, uint8_t initialViewIndex, bool forward) {
+      const int8_t step = forward ? 1 : -1;
 
       for (int8_t r = initialRowIndex; r >= 0 && r < _pageLayout.getSize(); r += step) {
         const LcdPageRow* pageRow = _pageLayout.getByIndex(r);
@@ -351,7 +351,7 @@ class LcdPage {
           continue;
         }
 
-        const uint8_t edgeViewIndex = isForward ? 0 : pageRow->getSize() - 1;
+        const uint8_t edgeViewIndex = forward ? 0 : pageRow->getSize() - 1;
         const uint8_t startViewIndex = r == initialRowIndex ? initialViewIndex + step : edgeViewIndex;
         for (int8_t i = startViewIndex; i >= 0 && i < pageRow->getSize(); i += step) {
           const LcdView* view = pageRow->getByIndex(i);

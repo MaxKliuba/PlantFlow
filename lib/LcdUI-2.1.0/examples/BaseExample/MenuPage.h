@@ -42,10 +42,10 @@ void initViews() {
 void onTick(LcdPage& page, LcdNavigator* navigator) {
   switch (action) {
     case UP:
-      page.prevView();
+      page.selectPreviousView();
       break;
     case DOWN:
-      page.nextView();
+      page.selectNextView();
       break;
     case CLICK:
       switch (page.getSelectedViewId()) {

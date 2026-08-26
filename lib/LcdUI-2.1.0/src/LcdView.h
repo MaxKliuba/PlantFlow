@@ -20,16 +20,16 @@ class LcdView {
     }
 
     void tick() {
-      if (!getFlag(FLAG_VISIBLE)) {
-        if (getFlag(FLAG_DRAWN)) {
+      if (!isVisible()) {
+        if (isDrawn()) {
           close();
         }
 
         return;
       }
 
-      const bool isDataChanged = checkAndUpdateDataChanges();
-      const bool shouldRedraw = !getFlag(FLAG_DRAWN) || isDataChanged || isFocusChanged();
+      const bool dataChanged = checkAndUpdateDataChanges();
+      const bool shouldRedraw = !isDrawn() || dataChanged || isFocusChanged();
 
       if (!shouldRedraw) {
         return;
@@ -42,17 +42,22 @@ class LcdView {
       _lcd.setCursorVisible(false);
       _lcd.setCursorBlinking(false);
 
-      _lcd.setCursor(getXPosition(), getYPosition());
-      for (uint8_t i = 0; i < getWidth(); i++) {
-        _lcd.write(_BLANK_CHAR);
+      const uint8_t baseX = getXPosition();
+      const uint8_t baseY = getYPosition();
+
+      for (uint8_t y = 0; y < getHeight(); y++) {
+        _lcd.setCursor(baseX, baseY + y);
+        for (uint8_t x = 0; x < getWidth(); x++) {
+          _lcd.write(_BLANK_CHAR);
+        }
       }
 
       setFlag(FLAG_DRAWN, false);
     }
 
     void resetState() {
-      setFlag(FLAG_SELECTED, false);
-      setFlag(FLAG_EDITING, false);
+      endEditing();
+      unselect();
     }
 
     void close(bool saveState = false) {
@@ -66,21 +71,39 @@ class LcdView {
     }
 
     void select() {
+      if (isSelected() || !isEnabled()) {
+        return;
+      }
+
       setFlag(FLAG_SELECTED, true);
       setFlag(FLAG_FOCUS_CHANGED, true);
     }
 
     void unselect() {
+      if (!isSelected()) {
+        return;
+      }
+
+      endEditing();
       setFlag(FLAG_SELECTED, false);
       setFlag(FLAG_FOCUS_CHANGED, true);
     }
 
     void beginEditing() {
+      if (isEditing() || !isEnabled()) {
+        return;
+      }
+
+      select();
       setFlag(FLAG_EDITING, true);
       setFlag(FLAG_FOCUS_CHANGED, true);
     }
 
     void endEditing() {
+      if (!isEditing()) {
+        return;
+      }
+
       setFlag(FLAG_EDITING, false);
       setFlag(FLAG_FOCUS_CHANGED, true);
     }
@@ -90,6 +113,10 @@ class LcdView {
     }
 
     virtual uint8_t getWidth() const = 0;
+
+    virtual uint8_t getHeight() const {
+      return 1;
+    }
 
     uint8_t getId() const {
       return _id;
@@ -125,7 +152,7 @@ class LcdView {
     }
 
     bool hasFocus() const {
-      return getFlag(FLAG_SELECTED) || getFlag(FLAG_EDITING);
+      return isSelected() || isEditing();
     }
 
     bool isEnabled() const {
@@ -133,10 +160,14 @@ class LcdView {
     }
 
     void setEnabled(bool enabled) {
-      setFlag(FLAG_ENABLED, enabled);
       if (enabled) {
         setFlag(FLAG_VISIBLE, true);
+      } else {
+        endEditing();
+        unselect();
       }
+
+      setFlag(FLAG_ENABLED, enabled);
       notifyDataChanged();
     }
 
@@ -145,15 +176,22 @@ class LcdView {
     }
 
     void setVisible(bool visible) {
-      setFlag(FLAG_VISIBLE, visible);
       if (!visible) {
         setFlag(FLAG_ENABLED, false);
+        endEditing();
+        unselect();
       }
+
+      setFlag(FLAG_VISIBLE, visible);
       notifyDataChanged();
     }
 
   protected:
     ILcd& _lcd;
+
+    bool isDrawn() const {
+      return getFlag(FLAG_DRAWN);
+    }
 
     bool isFocusChanged() const {
       return getFlag(FLAG_FOCUS_CHANGED);
@@ -206,6 +244,21 @@ class LcdView {
       } else {
         _flags &= ~flag;
       }
+    }
+};
+
+
+class LcdEmptyView : public LcdView {
+  public:
+    LcdEmptyView(
+      ILcd& lcd,
+      uint8_t xPosition,
+      uint8_t yPosition,
+      bool isEnabled = false
+    ) : LcdView(lcd, LCD_DEFAULT_ID, xPosition, yPosition, isEnabled, isEnabled) {}
+
+    uint8_t getWidth() const override {
+      return 0;
     }
 };
 
@@ -344,12 +397,22 @@ class LcdScrollableTextView : public LcdPointerSelectableView {
       uint8_t yPosition,
       uint8_t width,
       const char* text,
-      bool isScrollOnlyWhenFocused = true,
-      LcdScrollPeriod scrollPeriod = LCD_SCROLL_NORMAL,
-      bool isEnabled = true,
-      bool isVisible = true
+      LcdScrollMode scrollMode,
+      uint16_t scrollPeriod,
+      bool isEnabled,
+      bool isVisible
     ) : LcdPointerSelectableView(lcd, id, xPosition, yPosition, isEnabled, isVisible), 
-        _width(width), _text(text), _scrollOnlyWhenFocused(isScrollOnlyWhenFocused), _scrollPeriod(scrollPeriod) {}
+        _width(width), _text(text), _scrollMode(scrollMode), _scrollPeriod(scrollPeriod) {}
+
+    void scrollForward() {
+      _firstCharIndex = stepScrollIndex(_firstCharIndex, true);
+      _manualScrollChanged = true;
+    }
+
+    void scrollBackward() {
+      _firstCharIndex = stepScrollIndex(_firstCharIndex, false);
+      _manualScrollChanged = true;
+    }
 
     uint8_t getWidth() const override {
       return _width;
@@ -369,93 +432,183 @@ class LcdScrollableTextView : public LcdPointerSelectableView {
       notifyDataChanged();
     }
 
-    bool isScrollOnlyWhenFocused() const {
-      return _scrollOnlyWhenFocused;
+    LcdScrollMode getScrollMode() const {
+      return _scrollMode;
     }
 
-    void setScrollOnlyWhenFocused(bool enabled) {
-      _scrollOnlyWhenFocused = enabled;
+    void setScrollMode(LcdScrollMode mode) {
+      _scrollMode = mode;
     }
 
-    LcdScrollPeriod getScrollPeriod() const {
+    uint16_t getScrollPeriod() const {
       return _scrollPeriod;
     }
 
-    void setScrollPeriod(LcdScrollPeriod scrollPeriod) {
-      _scrollPeriod = scrollPeriod;
+    void setScrollPeriod(uint16_t period) {
+      _scrollPeriod = period;
     }
+
+  protected:
+    virtual uint8_t getScrollStep() const = 0;
 
   private:
     uint8_t _width;
     const char* _text;
-    bool _scrollOnlyWhenFocused;
-    LcdScrollPeriod _scrollPeriod;
+    LcdScrollMode _scrollMode;
+    uint16_t _scrollPeriod;
     uint32_t _scrollingTimer = 0;
     uint8_t _firstCharIndex = 0;
-
-    uint8_t getActualWidth() const override {
-      return _text ? strlen(_text) : 0;
-    }
+    bool _manualScrollChanged = false;
 
     bool checkAndUpdateDataChanges() override {
+      const bool dataChanged = LcdPointerSelectableView::checkAndUpdateDataChanges();
+      const bool manualScrollChanged = _manualScrollChanged;
       const uint32_t now = millis();
-      const bool isChanged = LcdPointerSelectableView::checkAndUpdateDataChanges();
 
-      if (isChanged || isFocusChanged()) {
+      _manualScrollChanged = false;
+
+      if (dataChanged || isFocusChanged()) {
         _firstCharIndex = 0;
         _scrollingTimer = now;
-      }
-
-      const uint8_t textLength = getActualWidth();
-      const bool shouldScroll = textLength > _width && 
-                                (!_scrollOnlyWhenFocused || hasFocus()) && 
-                                (now - _scrollingTimer >= _scrollPeriod);
-      if (shouldScroll) {
-        _scrollingTimer = now;
-        _firstCharIndex = textLength < _firstCharIndex ? 0 : _firstCharIndex + 1;
 
         return true;
       }
 
-      return isChanged;
+      const bool canScroll = (_scrollMode == LCD_SCROLL_FOCUSED && hasFocus()) || _scrollMode == LCD_SCROLL_AUTO;
+      const bool shouldScroll = (getTextLength() > _width * getHeight()) && canScroll && (now - _scrollingTimer >= _scrollPeriod);
+      if (shouldScroll) {
+        _firstCharIndex = stepScrollIndex(_firstCharIndex, true);
+        _scrollingTimer = now;
+
+        return true;
+      }
+
+      return manualScrollChanged;
     }
 
     void draw() override {
       LcdPointerSelectableView::draw();
 
-      if (!_text || _width == 0) {
+      const char* text = getText();
+      const uint8_t height = getHeight();
+
+      if (!text || _width == 0 || height == 0) {
         return;
       }
 
-      const uint8_t x = getXPosition();
-      const uint8_t y = getYPosition();
-      _lcd.setCursor(x, y);
+      const uint8_t baseX = getXPosition();
+      const uint8_t baseY = getYPosition();
+      const uint8_t textLength = getTextLength();
+      const bool hasOverflow = textLength > _width * height;
 
-      const uint8_t textLength = getActualWidth();
-      if (textLength > _width) {
-        if (!_scrollOnlyWhenFocused || hasFocus()) {
-          const uint8_t extendedLength = textLength + 2;
-          for (uint8_t i = 0; i < _width; i++) {
-            uint8_t index = _firstCharIndex + i;
-            if (index >= extendedLength) {
-              index -= extendedLength;
-            }
-            index < textLength ? _lcd.write(_text[index]) : _lcd.write(_BLANK_CHAR);
-          }
-        } else {
-          for (uint8_t i = 0; i < _width - 1; i++) {
-            i < textLength ? _lcd.write(_text[i]) : _lcd.write(_BLANK_CHAR);
-          }
+      for (uint8_t y = 0; y < height; y++) {
+        _lcd.setCursor(baseX, baseY + y);
 
-          _lcd.createChar(_ELLIPSIS_CHARMAP_LOCATION, _ELLIPSIS_CHARMAP);
-          _lcd.setCursor(x + _width - 1, y);
-          _lcd.write(_ELLIPSIS_CHARMAP_LOCATION);
+        for (uint8_t x = 0; x < _width; x++) {
+          uint8_t index = y * _width + x;
+          if (hasOverflow) {
+            index = normalizeScrollIndex(index + _firstCharIndex);
+          }
+          index < textLength ? _lcd.write(text[index]) : _lcd.write(_BLANK_CHAR);
         }
-      } else {
-        _lcd.print(_text);
+      }
+
+      if (hasOverflow && _scrollMode != LCD_SCROLL_AUTO && !hasFocus()) {
+        _lcd.createChar(_ELLIPSIS_CHARMAP_LOCATION, _ELLIPSIS_CHARMAP);
+        _lcd.setCursor(baseX + _width - 1, baseY + height - 1);
+        _lcd.write(_ELLIPSIS_CHARMAP_LOCATION);
       }
     }
+
+    uint8_t getTextLength() const {
+      return _text ? strlen(_text) : 0;
+    }
+
+    uint8_t stepScrollIndex(uint8_t index, bool forward) const {
+      const uint8_t step = getScrollStep();
+      const uint8_t length = getScrollLength();
+
+      if (forward) {
+        index += step;
+
+        return index < length ? index : 0;
+      } else {
+        return index >= step ? index - step : length - step;
+      }
+    }
+
+    uint8_t normalizeScrollIndex(uint8_t index) const {
+      const uint8_t textLength = getTextLength();
+      index %= getScrollLength();
+
+      return index < textLength ? index : textLength;
+    }
+
+    uint8_t getScrollLength() const {
+      const uint8_t step = getScrollStep();
+      const uint8_t textAreaLength = (getTextLength() + step - 1) / step * step;
+
+      return textAreaLength + step * 2;
+    }
 };
+
+
+class LcdHScrollTextView : public LcdScrollableTextView {
+  public:
+    LcdHScrollTextView(
+      ILcd& lcd,
+      uint8_t id,
+      uint8_t xPosition,
+      uint8_t yPosition,
+      uint8_t width,
+      const char* text,
+      LcdScrollMode scrollMode = LCD_SCROLL_FOCUSED,
+      uint16_t scrollPeriod = LCD_SCROLL_NORMAL,
+      bool isEnabled = true,
+      bool isVisible = true
+    ) : LcdScrollableTextView(lcd, id, xPosition, yPosition, width, text, scrollMode, scrollPeriod, isEnabled, isVisible) {}
+
+  private:
+    uint8_t getScrollStep() const override {
+      return 1;
+    }
+};
+
+
+class LcdVScrollTextView : public LcdScrollableTextView {
+  public:
+    LcdVScrollTextView(
+      ILcd& lcd,
+      uint8_t id,
+      uint8_t xPosition,
+      uint8_t yPosition,
+      uint8_t width,
+      uint8_t height,
+      const char* text,
+      LcdScrollMode scrollMode = LCD_SCROLL_FOCUSED,
+      uint16_t scrollPeriod = LCD_SCROLL_NORMAL,
+      bool isEnabled = true,
+      bool isVisible = true
+    ) : LcdScrollableTextView(lcd, id, xPosition, yPosition, width, text, scrollMode, scrollPeriod, isEnabled, isVisible),
+        _height(height) {}
+
+    uint8_t getHeight() const override {
+      return _height;
+    }
+
+    void setHeight(uint8_t height) {
+      _height = height;
+      notifyDataChanged();
+    }
+
+  private:
+    uint8_t _height;
+
+    uint8_t getScrollStep() const override {
+      return getWidth();
+    }
+};
+
 
 template <size_t N>
 class LcdTextValueView : public LcdPointerSelectableView {
@@ -705,7 +858,11 @@ class LcdCharmapSelectableView : public LcdView {
       notifyDataChanged();
     }
 
-  protected:
+  private:
+    uint8_t _charmapLocation;
+    const uint8_t* _charmap;
+    const uint8_t* _selectedCharmap;
+
     void draw() override {
       LcdView::draw();
 
@@ -713,11 +870,6 @@ class LcdCharmapSelectableView : public LcdView {
       _lcd.setCursor(getXPosition(), getYPosition());
       _lcd.write(_charmapLocation);
     }
-
-  private:
-    uint8_t _charmapLocation;
-    const uint8_t* _charmap;
-    const uint8_t* _selectedCharmap;
 };
 
 
@@ -803,6 +955,14 @@ class LcdCheckableView : public LcdPointerSelectableView {
     }
 
   protected:
+    virtual void drawChecked() = 0;
+
+    virtual void drawUnchecked() = 0;
+
+  private:
+    const bool (*_getValue)();
+    bool _prevValue = false;
+
     bool checkAndUpdateDataChanges() override {
       if (_getValue) {
         const bool currentValue = _getValue();
@@ -821,14 +981,6 @@ class LcdCheckableView : public LcdPointerSelectableView {
 
       _prevValue ? drawChecked() : drawUnchecked();
     }
-
-    virtual void drawChecked() = 0;
-
-    virtual void drawUnchecked() = 0;
-
-  private:
-    const bool (*_getValue)();
-    bool _prevValue = false;
 };
 
 
@@ -1023,20 +1175,6 @@ class LcdGraphView : public LcdView {
     ) : LcdView(lcd, id, xPosition, yPosition, isEnabled, isVisible),
         _width(width), _height(height), _values(values), _size(N), _minValue(minValue), _maxValue(maxValue) {}
 
-    void clear() override {
-      LcdView::clear();
-
-      const uint8_t baseX = getXPosition();
-      const uint8_t baseY = getYPosition();
-
-      for (uint8_t y = 0; y < _height; y++) {
-        _lcd.setCursor(baseX, baseY + y);
-        for (uint8_t x = 0; x < _width; x++) {
-          _lcd.write(_BLANK_CHAR);
-        }
-      }
-    }
-
     uint8_t getWidth() const override {
       return _width;
     }
@@ -1046,7 +1184,7 @@ class LcdGraphView : public LcdView {
       notifyDataChanged();
     }
 
-    uint8_t getHeight() const {
+    uint8_t getHeight() const override {
       return _height;
     }
 
@@ -1142,23 +1280,30 @@ class LcdCustomView : public LcdPointerSelectableView {
       uint8_t id,
       uint8_t xPosition,
       uint8_t yPosition,
+      uint8_t width,
+      uint8_t height,
       void (*onDraw)(ILcd&, LcdView&),
-      void (*onClear)(ILcd&, LcdView&),
       bool isEnabled = true,
       bool isVisible = true
     ) : LcdPointerSelectableView(lcd, id, xPosition, yPosition, isEnabled, isVisible), 
-        _onDraw(onDraw), _onClear(onClear) {}
-
-    void clear() {
-      LcdPointerSelectableView::clear();
-
-      if (_onClear) {
-        _onClear(_lcd, *this);
-      }
-    }
+        _width(width), _height(height), _onDraw(onDraw) {}
 
     uint8_t getWidth() const override {
-      return 0;
+      return _width;
+    }
+
+    void setWidth(uint8_t width) {
+      _width = width;
+      notifyDataChanged();
+    }
+
+    uint8_t getHeight() const override {
+      return _height;
+    }
+
+    void setHeight(uint8_t height) {
+      _height = height;
+      notifyDataChanged();
     }
 
     void setOnDrawCallback(void (*onDraw)(ILcd&, LcdView&)) {
@@ -1166,14 +1311,10 @@ class LcdCustomView : public LcdPointerSelectableView {
       notifyDataChanged();
     }
 
-    void setOnClearCallback(void (*onClear)(ILcd&, LcdView&)) {
-      _onClear = onClear;
-      notifyDataChanged();
-    }
-
   private:
+    uint8_t _width;
+    uint8_t _height;
     void (*_onDraw)(ILcd&, LcdView&);
-    void (*_onClear)(ILcd&, LcdView&);
 
     void draw() override {
       LcdPointerSelectableView::draw();

@@ -92,7 +92,7 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       state.capacityL = stepValue<uint8_t>(state.capacityL, MIN_CAPACITY_L, MAX_CAPACITY_L, step);
       state.capacityDays = Tank::calculateCapacityDays(state.capacityL, state.dailyConsumptionMl);
     } else {
-      isRight ? page.nextView() : page.prevView();
+      isRight ? page.selectNextView() : page.selectPreviousView();
     }
   }
 

@@ -15,9 +15,9 @@ void initViews() {
 void onTick(LcdPage& page, LcdNavigator* navigator) {
   if (enc.isTurn()) {
     if (enc.isRight()) {
-      page.nextView();
+      page.selectNextView();
     } else {
-      page.prevView();
+      page.selectPreviousView();
     }
   }
 

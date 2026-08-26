@@ -5,7 +5,7 @@ const byte HELLO_VIEW_ID = 2;
 
 LcdMenuCharmapView menuCharmapView(lcd, MENU_CHARMAP_VIEW_ID, LCD_START_HORIZONTALLY, LCD_AUTO_VERTICALLY);
 LcdFlashTextView titleView(lcd, TITLE_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY);
-LcdScrollableTextView helloView(lcd, HELLO_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, 6, "Hello World", true);
+LcdHScrollTextView helloView(lcd, HELLO_VIEW_ID, LCD_CENTER_HORIZONTALLY, LCD_AUTO_VERTICALLY, 6, "Hello World", LCD_SCROLL_FOCUSED);
 
 void initViews() {
   titleView.setText(F("|MAIN>"));
@@ -27,11 +27,13 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
       if (enc.isRight()) {
         navigator->navigateTo(DATETIME_PAGE_ID);
       }
+    } else if (page.getSelectedViewId() == helloView.getId() && helloView.isEditing()) {
+      enc.isRight() ? helloView.scrollForward() : helloView.scrollBackward();
     } else {
       if (enc.isRight()) {
-        page.nextView();
+        page.selectNextView();
       } else {
-        page.prevView();
+        page.selectPreviousView();
       }
     }
   }
@@ -43,6 +45,9 @@ void onTick(LcdPage& page, LcdNavigator* navigator) {
         break;
       case TITLE_VIEW_ID:
         !titleView.isEditing() ? titleView.beginEditing() : titleView.endEditing();
+        break;
+      case HELLO_VIEW_ID:
+        !helloView.isEditing() ? helloView.beginEditing() : helloView.endEditing();
         break;
     }
   }
